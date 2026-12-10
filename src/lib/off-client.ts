@@ -78,6 +78,16 @@ const ARRAY_FIELDS = [
   "ingredients_analysis_tags", "allergens_tags", "traces_tags", "additives_tags", "categories_tags", "labels_tags",
 ] as const;
 
+const IMAGE_HOSTS = new Set(["images.openfoodfacts.org", "static.openfoodfacts.org"]);
+export function isOffImageUrl(v: string): boolean {
+  try {
+    const u = new URL(v);
+    return u.protocol === "https:" && IMAGE_HOSTS.has(u.hostname);
+  } catch {
+    return false;
+  }
+}
+
 /** Keep only the fields Manna knows, with the types it expects. Missing stays missing (unknown ≠ zero). */
 export function sanitizeProduct(raw: unknown, fallbackCode: string): OffProduct {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
@@ -86,6 +96,7 @@ export function sanitizeProduct(raw: unknown, fallbackCode: string): OffProduct 
     const v = r[f];
     if (typeof v === "string" && v.trim() !== "") p[f] = v;
   }
+  if (p.image_front_small_url && !isOffImageUrl(p.image_front_small_url)) delete p.image_front_small_url;
   for (const f of ARRAY_FIELDS) {
     const v = r[f];
     if (Array.isArray(v)) p[f] = v.filter((x): x is string => typeof x === "string");

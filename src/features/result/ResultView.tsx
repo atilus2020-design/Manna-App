@@ -136,6 +136,8 @@ export function ResultView({ code }: { code: string }) {
     }
   }
 
+  const verdict = product ? allergyVerdict(product, store.profile) : null;
+
   return (
     <div class="stack" aria-busy={state.kind === "loading"}>
       {toolbar}
@@ -156,8 +158,9 @@ export function ResultView({ code }: { code: string }) {
       <div aria-live="polite" class="stack-sm">
         {product ? (
           <>
-            <VerdictBanner verdict={allergyVerdict(product, store.profile)} product={product} profile={store.profile} onSetup={() => setSetupOpen(true)} />
-            <p class="text-sm">{TEXT.alwaysCheck}</p>
+            <VerdictBanner verdict={verdict!} product={product} profile={store.profile} onSetup={() => setSetupOpen(true)} />
+            {/* contains / may_contain / none_listed details already end with this line. */}
+            {verdict && (verdict.kind === "unknown" || verdict.kind === "no_profile") ? <p class="text-sm">{TEXT.alwaysCheck}</p> : null}
           </>
         ) : null}
       </div>

@@ -49,7 +49,8 @@ export function entryFromTaxonomy(tag, raw) {
   const classes = prop(raw, "additives_classes");
   if (classes) entry.classes = classes.split(",").map((c) => c.trim()).filter(Boolean);
   const url = prop(raw, "efsa_evaluation_url");
-  if (url && /^https?:\/\//.test(url)) entry.sourceUrl = url;
+  const secure = url && url.replace(/^http:\/\/dx\.doi\.org\//, "https://doi.org/").replace(/^http:\/\/www\.efsa\.europa\.eu/, "https://www.efsa.europa.eu");
+  if (secure && /^https:\/\//.test(secure)) entry.sourceUrl = secure;
   return entry;
 }
 

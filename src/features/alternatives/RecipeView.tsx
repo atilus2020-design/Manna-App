@@ -6,7 +6,7 @@ import { goBack, productPath } from "../../lib/router";
 import { pickBestCategory } from "../../lib/scoring";
 import { useStore } from "../../lib/store";
 import type { OffProduct } from "../../types";
-import { fetchRecipe, matchingSwapCards, type RecipeOutcome } from "./recipe-api";
+import { fetchRecipe, knownAllergens, matchingSwapCards, type RecipeOutcome } from "./recipe-api";
 
 type State =
   | { kind: "loading" }
@@ -26,7 +26,7 @@ export function RecipeView({ code }: { code: string }) {
     (async () => {
       const [p, outcome] = await Promise.all([
         getProduct(code).then((r) => (r.status === "found" ? r.product : null)).catch(() => null),
-        fetchRecipe(code, allergens, ctl.signal),
+        fetchRecipe(code, knownAllergens(allergens), ctl.signal),
       ]);
       if (alive) setState({ kind: "done", product: p, outcome });
     })();

@@ -27,7 +27,6 @@ export function TabBar({ active }: { active: TabName | null }) {
               <a
                 href={TAB_PATH[t]}
                 aria-current={active === t ? "page" : undefined}
-                aria-label={count ? `${TEXT.tabs.compare}, ${count} ${count === 1 ? "product" : "products"}` : undefined}
                 onClick={(e) => {
                   if (active === t) {
                     e.preventDefault();
@@ -38,7 +37,7 @@ export function TabBar({ active }: { active: TabName | null }) {
                 }}
               >
                 <I />
-                <span>{TEXT.tabs[t]}</span>
+                <span>{TEXT.tabs[t]}{count ? <span class="visually-hidden">, {count} {count === 1 ? "product" : "products"}</span> : null}</span>
                 {count ? <span class="tabbar-count" aria-hidden="true">{count}</span> : null}
               </a>
             </li>

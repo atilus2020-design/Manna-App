@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import { IconCheck, RiskIcon, VerdictIcon } from "./icons";
 import { ALLERGEN_CHIP_LABEL, ALLERGEN_CHIP_ORDER, OFF_URL, ODBL_URL, TEXT, verdictCopy } from "../lib/copy";
 import type { AllergenId, AllergyVerdict, RiskLevel } from "../types";
@@ -11,7 +11,7 @@ export function ViewHeading({ title, docTitle, focus = true, class: cls = "h1" }
   useEffect(() => {
     document.title = `${docTitle ?? title} · ${TEXT.appName}`;
   }, [docTitle, title]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (focus) ref.current?.focus({ preventScroll: true });
   }, [focus]);
   return (
@@ -109,7 +109,7 @@ export function AllergenPicker({ selected, onToggle }: { selected: AllergenId[];
       {ALLERGEN_CHIP_ORDER.map((id) => {
         const on = selected.includes(id);
         return (
-          <button key={id} type="button" class={`chip${on ? " is-selected" : ""}`} aria-pressed={on} onClick={() => onToggle(id)}>
+          <button key={id} type="button" class={`chip${on ? " is-selected" : ""}`} role="checkbox" aria-checked={on} onClick={() => onToggle(id)}>
             {on ? <IconCheck /> : null}
             {ALLERGEN_CHIP_LABEL[id]}
           </button>

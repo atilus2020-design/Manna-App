@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import { TEXT } from "../lib/copy";
 
 interface ModalProps {
@@ -30,7 +30,9 @@ export function Modal({ open, onClose, title, variant = "sheet", headingLevel = 
     return () => d.removeEventListener("close", onNative);
   }, []);
 
-  useEffect(() => {
+  // Layout effect: open/close the native dialog in the same commit that adds/removes its content,
+  // so the page is never left inert behind an empty modal.
+  useLayoutEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (open && !d.open) {
@@ -42,7 +44,8 @@ export function Modal({ open, onClose, title, variant = "sheet", headingLevel = 
     } else if (!open && d.open) {
       if (typeof d.close === "function") d.close();
       else d.removeAttribute("open");
-      (opener.current as HTMLElement | null)?.focus?.();
+      const back = opener.current as HTMLElement | null;
+      if (back && back !== document.body && back.isConnected) back.focus?.();
       opener.current = null;
     }
   }, [open]);

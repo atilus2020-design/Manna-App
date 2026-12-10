@@ -397,7 +397,7 @@ button.card:active {
   height: var(--icon-sm);
 }
 /* Selected: fill + check icon (the icon is the non-colour cue) */
-.chip[aria-pressed="true"],
+.chip[aria-checked="true"],
 .chip.is-selected {
   background: var(--color-accent);
   color: var(--color-on-accent);
@@ -963,7 +963,7 @@ details[open] > summary::after {
   .tabbar [aria-current="page"] {
     border: 2px solid CanvasText;
   }
-  .chip[aria-pressed="true"],
+  .chip[aria-checked="true"],
   .tabbar [aria-current="page"] {
     forced-color-adjust: none;
     background: Highlight;

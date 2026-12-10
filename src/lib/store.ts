@@ -1,6 +1,7 @@
 // On-device state: allergy profile, history, compare tray, flags. localStorage with an in-memory
 // fallback (private mode). Nothing here ever leaves the device.
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { clearOffCache } from "./cache";
 import type { AllergenId, OffProduct, UserProfile } from "../types";
 
 const K = {
@@ -108,7 +109,14 @@ export function subscribe(fn: () => void): () => void {
 /** Re-render when the store changes. */
 export function useStore(): AppState {
   const [, bump] = useState(0);
-  useEffect(() => subscribe(() => bump((n) => n + 1)), []);
+  const seen = useRef(state);
+  seen.current = state;
+  useEffect(() => {
+    const unsub = subscribe(() => bump((n) => n + 1));
+    // The store may have changed between render and subscribe (e.g. a sibling's effect ran first).
+    if (seen.current !== state) bump((n) => n + 1);
+    return unsub;
+  }, []);
   return state;
 }
 
@@ -160,9 +168,26 @@ export function addHistory(p: OffProduct): void {
   write(K.history, JSON.stringify(history));
   set({ history });
 }
+/** Wipe the IndexedDB product cache and the service-worker OFF caches. Never throws. */
+export async function clearDeviceCaches(): Promise<void> {
+  try {
+    await clearOffCache();
+  } catch {
+    /* best-effort */
+  }
+  try {
+    if (typeof self !== "undefined" && "caches" in self) {
+      await Promise.all(["off-products", "off-images", "off-search"].map((n) => self.caches.delete(n).catch(() => false)));
+    }
+  } catch {
+    /* best-effort */
+  }
+}
+
 export function clearHistory(): void {
   write(K.history, "[]");
   set({ history: [] });
+  void clearDeviceCaches();
 }
 
 // ---- Compare ---------------------------------------------------------------
@@ -211,6 +236,7 @@ export function resetAll(): void {
   state = { ...load(), setupDone: true };
   write(K.setup, String(Date.now()));
   set({});
+  void clearDeviceCaches();
 }
 
 /** Test seam: reload from storage. */

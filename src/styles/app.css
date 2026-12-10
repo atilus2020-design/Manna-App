@@ -28,7 +28,7 @@ button.list-row { background: transparent; border: 0; font: inherit; cursor: poi
 .verdict-title { margin: 0; }
 a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 .table-scroll .table td, .table-scroll .table th { overflow-wrap: anywhere; }
-.chip[aria-pressed="true"] { background: var(--color-accent); color: var(--color-on-accent); }
+.chip[aria-checked="true"] { background: var(--color-accent); color: var(--color-on-accent); }
 details.card > summary { min-height: var(--touch-min); }
 /* base.css defines .stack-sm / .stack-lg as gap modifiers only; allow them standalone. */
 .stack-sm, .stack-lg { display: flex; flex-direction: column; gap: var(--stack-gap); }

@@ -1,4 +1,5 @@
 // Our own Netlify Function (not Open Food Facts). Any non-200 or network error → null (swap cards).
+import { ALLERGEN_BY_ID } from "../../lib/allergens";
 import type { AllergenId } from "../../types";
 import swapData from "../../data/swap-cards.json";
 import type { OffProduct } from "../../types";
@@ -33,12 +34,16 @@ export function parseRecipe(raw: any): Recipe | null {
 }
 
 /** POST /api/recipe { code, allergens } — the server fetches the product itself. */
+export function knownAllergens(list: readonly unknown[]): AllergenId[] {
+  return list.filter((a): a is AllergenId => typeof a === "string" && Object.prototype.hasOwnProperty.call(ALLERGEN_BY_ID, a));
+}
+
 export async function fetchRecipe(code: string, allergens: AllergenId[], signal?: AbortSignal): Promise<RecipeOutcome> {
   try {
     const res = await fetch("/api/recipe", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code, allergens }),
+      body: JSON.stringify({ code, allergens: knownAllergens(allergens) }),
       signal,
     });
     if (res.status === 429) return { kind: "rate_limited" };

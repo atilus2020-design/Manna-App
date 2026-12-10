@@ -14,6 +14,16 @@ export type Route =
 export type TabName = "scan" | "history" | "compare" | "settings";
 export const TAB_PATH: Record<TabName, string> = { scan: "/scan", history: "/history", compare: "/compare", settings: "/settings" };
 
+function decodeCode(raw: string, name: "product" | "recipe"): Route {
+  try {
+    const code = decodeURIComponent(raw);
+    if (code.length > 32) return { name: "unknown" };
+    return { name, code };
+  } catch {
+    return { name: "unknown" };
+  }
+}
+
 export function parseRoute(path: string): Route {
   const p = path.replace(/[?#].*$/, "").replace(/\/+$/, "") || "/";
   if (p === "/" || p === "/scan") return { name: "scan" };
@@ -21,9 +31,9 @@ export function parseRoute(path: string): Route {
   if (p === "/compare") return { name: "compare" };
   if (p === "/settings") return { name: "settings" };
   let m = /^\/product\/([^/]+)$/.exec(p);
-  if (m) return { name: "product", code: decodeURIComponent(m[1]) };
+  if (m) return decodeCode(m[1], "product");
   m = /^\/product\/([^/]+)\/recipe$/.exec(p);
-  if (m) return { name: "recipe", code: decodeURIComponent(m[1]) };
+  if (m) return decodeCode(m[1], "recipe");
   return { name: "unknown" };
 }
 
