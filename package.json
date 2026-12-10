@@ -8,7 +8,11 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test --trace off",
+    "test:a11y": "playwright test --trace off tests/a11y",
+    "test:all": "vitest run && playwright test --trace off",
+    "check:secrets": "! grep -rE \"sk-ant-|github_pat_\" dist"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",
@@ -30,5 +34,8 @@
     "vite": "^8.4.2",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "playwright-core": "1.63.0"
   }
 }
