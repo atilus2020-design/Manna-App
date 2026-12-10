@@ -1,0 +1,24 @@
+{
+  "en:e171": {
+    "level": "extreme",
+    "reason": "No longer authorised as a food additive in the EU. The European Commission removed titanium dioxide (E 171) from the Union list of food additives after EFSA concluded in 2021 that it can no longer be considered safe, because a genotoxicity concern could not be ruled out.",
+    "citation": {
+      "regulator": "European Commission",
+      "document": "Commission Regulation (EU) 2022/63 of 14 January 2022 amending Annexes II and III to Regulation (EC) No 1333/2008 as regards the food additive titanium dioxide (E 171), OJ L 11, 18.1.2022, p. 1-5",
+      "date": "2022-01-14",
+      "url": "https://eur-lex.europa.eu/eli/reg/2022/63/oj/eng",
+      "checked": "2026-12-10",
+      "quote": "titanium dioxide (E 171) may no longer be used in foods (recital 12)",
+      "transition": "Article 2: foods produced under the old rules before 7 February 2022 could be placed on the market until 7 August 2022, then stay on sale until their minimum durability or use-by date."
+    },
+    "scientificBasis": {
+      "body": "European Food Safety Authority (EFSA), FAF Panel",
+      "document": "Safety assessment of titanium dioxide (E171) as a food additive, EFSA Journal 2021;19(5):6585",
+      "date": "2021-05-06",
+      "url": "https://efsa.onlinelibrary.wiley.com/doi/10.2903/j.efsa.2021.6585",
+      "newsUrl": "https://www.efsa.europa.eu/en/news/titanium-dioxide-e171-no-longer-considered-safe-when-used-food-additive"
+    },
+    "scope": "EU food additive authorisation only. Not a statement about other uses (EFSA: the evaluation 'is related to the risks of TiO2 used as a food additive, not to other uses'). Status in other jurisdictions is not covered by this entry.",
+    "taxonomyNote": "The OFF additives taxonomy (read 2026-12-10) has no efsa_evaluation_overexposure_risk for en:e171 and still links the 2016 EFSA opinion, so this override is what sets the level."
+  }
+}
