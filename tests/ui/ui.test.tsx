@@ -36,7 +36,7 @@ describe("VerdictBanner", () => {
     render(<VerdictBanner verdict={v} product={NUTELLA} profile={profile} />, root);
     const el = root.querySelector("[data-verdict]")!;
     expect(el.getAttribute("role")).toBe("alert");
-    expect(el.textContent).toMatch(/Contains tree nuts/);
+    expect(el.textContent).toMatch(/Contains milk and tree nuts/);
     expect(el.textContent).toMatch(/Always check the package label/);
     expect(el.querySelector("svg")).toBeTruthy();
   });

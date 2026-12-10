@@ -78,9 +78,10 @@ describe("allergyVerdict (docs/02 §2)", () => {
   it("ingredients present, nothing matching → none_listed", () => {
     expect(allergyVerdict(p({ ingredients_text: "water, sugar" }), prof("milk")).kind).toBe("none_listed");
   });
-  it("recorded fixtures: Nutella (nuts contains, milk traces), Kinder Bueno", () => {
+  it("recorded fixtures: Nutella (nuts contains; milk contains via ingredients), Kinder Bueno", () => {
     expect(allergyVerdict(fx(nutella), prof("nuts"))).toEqual({ kind: "contains", allergens: ["nuts"] });
-    expect(allergyVerdict(fx(nutella), prof("milk"))).toEqual({ kind: "may_contain", allergens: ["milk"] });
+    // OFF tags milk only as a trace, but the ingredients list says "skimmed milk powder".
+    expect(allergyVerdict(fx(nutella), prof("milk"))).toEqual({ kind: "contains", allergens: ["milk"] });
     expect(allergyVerdict(fx(kinder), prof("soybeans", "gluten")).kind).toBe("contains");
     expect(allergyVerdict(fx(coke), prof("peanuts")).kind).toBe("none_listed");
   });

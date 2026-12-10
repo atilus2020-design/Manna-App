@@ -4,7 +4,7 @@ import type {
   AdditiveFinding, AllergenId, AllergyVerdict, ChemicalRiskEntry, ChemicalRiskTable,
   MannaScore, OffProduct, RiskLevel, UserProfile,
 } from "../types";
-import { ALLERGENS, ALLERGEN_SHORT_NAMES } from "./allergens";
+import { ALLERGENS, ALLERGEN_SHORT_NAMES, ingredientAllergens } from "./allergens";
 
 // ---------------------------------------------------------------------------
 // Config. These weights and points are PRODUCT CHOICES, not science (docs/02 §5).
@@ -42,7 +42,9 @@ export function allergyVerdict(product: OffProduct, profile: UserProfile): Aller
   const hits = (tags: Set<string>): AllergenId[] =>
     wanted.filter((a) => a.offTags.some((t) => tags.has(t))).map((a) => a.id);
 
-  const contains = hits(allergenTags);
+  // Tags OR the ingredients list: crowd-sourced tags can miss an allergen that is plainly listed.
+  const fromText = ingredientAllergens(product.ingredients_text, wanted.map((a) => a.id));
+  const contains = wanted.map((a) => a.id).filter((id) => hits(allergenTags).includes(id) || fromText.includes(id));
   if (contains.length) return { kind: "contains", allergens: contains };
   const may = hits(traceTags);
   if (may.length) return { kind: "may_contain", allergens: may };
