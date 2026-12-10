@@ -25,6 +25,12 @@ These documents are the shared context for the team of expert agents that will b
 4. **Secrets only in Netlify Functions.** Claude and GitHub are called only server-side. Agents can only *propose* changes, and a human Approve is the only path to a commit.
 5. **Long agent work uses background functions** (15 min) with state in Netlify Blobs (strong consistency) and UI polling. Chat uses streaming functions (60 s).
 
+## The agent team
+
+- [expert-roster.md](expert-roster.md): the 13 roles, the skills matrix, and who reviews what.
+- [agent-brains.md](agent-brains.md): each agent's first name, model, why that model, personality and knowledge folder.
+- Each agent's reference notes and worked examples are in `knowledge/<agent-name>/`.
+
 ## Verification status and caveats
 
 - **Verified live (Dec 10 2026):**
