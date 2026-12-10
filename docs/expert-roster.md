@@ -13,7 +13,7 @@ Each agent below is defined in [`.claude/agents/`](../.claude/agents/). The file
 | # | Agent (file) | Model | One-line job |
 |---|---|---|---|
 | 1 | `orchestrator` | opus | Runs the team: turns goals into a plan, assigns work to the right expert, enforces the reviews each change needs, and owns "done". |
-| 2 | `meta-agent` | opus | Builds, audits and improves the agent definitions in `.claude/agents/` so the team stays sharp, non-overlapping and safe. |
+| 2 | `meta-agent` | sonnet | Builds, audits and improves the agent definitions in `.claude/agents/` so the team stays sharp, non-overlapping and safe. |
 | 3 | `software-architect` | opus | Owns the overall design (static PWA + Netlify Functions, no other servers), module boundaries, data flow and architecture decision records. |
 | 4 | `api-integration-expert` | sonnet | Owns the Open Food Facts client: endpoints, fields, caching, rate limiting, backoff, attribution and fixtures. |
 | 5 | `mobile-pwa-expert` | sonnet | Makes Manna install and work like an app on iPhone and Android: manifest, service worker, offline, camera and barcode scanning. |
