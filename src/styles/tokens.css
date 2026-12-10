@@ -1,0 +1,266 @@
+/*
+ * Manna design tokens — owner: Sable (ui-designer-apple-liquid-glass).
+ * Spec and contrast table: docs/design/visual-language.md
+ * Every text/background pair below is checked at >= 4.5:1, UI and icons at >= 3:1.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* ---- Neutrals (light) ------------------------------------------------ */
+  --color-bg: #f3f5f2;              /* app canvas */
+  --color-surface: #ffffff;         /* cards, sheets */
+  --color-surface-2: #e9ede8;       /* grouped rows, chips, table stripes */
+  --color-text: #15201a;            /* 16.75:1 on surface, 15.28:1 on bg */
+  --color-text-secondary: #4d5a53;  /* 7.23:1 on surface, 6.11:1 on surface-2 */
+  --color-border: #d5dcd7;          /* decorative hairline (not meaning-bearing) */
+  --color-border-strong: #7a8780;   /* input/control borders, 3.75:1 on surface */
+  --color-skeleton: #e3e8e4;
+  --color-scrim: rgb(0 0 0 / 0.4);  /* behind sheets */
+
+  /* ---- Brand / accent ---------------------------------------------------- */
+  --color-accent: #24613f;          /* 7.35:1 on surface; links, primary fill */
+  --color-on-accent: #ffffff;       /* 7.35:1 on accent */
+  --color-accent-tint: #d6ecdf;     /* active tab pill, selected rows */
+  --color-on-accent-tint: #1d5435;  /* 7.14:1 on accent-tint */
+  --color-focus: #0b57d0;           /* focus ring, 6.39:1 on surface, 5.82:1 on bg */
+  --color-danger: #a1201a;          /* destructive buttons, 7.67:1 white on it */
+  --color-on-danger: #ffffff;
+
+  /* ---- Verdicts: fg (text + icon), bg (tint), solid (filled), on-solid ---- */
+  --verdict-contains-fg: #a1201a;      /* 6.57:1 on tint */
+  --verdict-contains-bg: #fde9e7;
+  --verdict-contains-solid: #a1201a;   /* banner is solid: shape + luminance cue */
+  --verdict-contains-on-solid: #ffffff;/* 7.67:1 */
+  --verdict-may-contain-fg: #7a4600;   /* 6.97:1 on tint */
+  --verdict-may-contain-bg: #fff1d9;
+  --verdict-may-contain-border: #7a4600;
+  --verdict-unknown-fg: #4a5058;       /* 7.00:1 on tint */
+  --verdict-unknown-bg: #eceef1;
+  --verdict-none-listed-fg: #1c6136;   /* 6.47:1 on tint */
+  --verdict-none-listed-bg: #e2f3e7;
+
+  /* ---- Additive risk ------------------------------------------------------ */
+  --risk-extreme-fg: #7d1538;          /* 10.31:1 on surface */
+  --risk-extreme-solid: #7d1538;
+  --risk-extreme-on-solid: #ffffff;    /* 10.31:1 */
+  --risk-high-fg: #a33a0b;             /* 5.73:1 on tint */
+  --risk-high-bg: #fdebe1;
+  --risk-moderate-fg: #7a4600;         /* 6.97:1 on tint */
+  --risk-moderate-bg: #fff1d9;
+  --risk-low-fg: #1c6136;              /* 6.47:1 on tint */
+  --risk-low-bg: #e2f3e7;
+  --risk-unknown-fg: #4a5058;          /* 7.00:1 on tint */
+  --risk-unknown-bg: #eceef1;
+
+  /* ---- Glass materials (chrome only, never behind body text) -------------- */
+  /* Opaque fallback first; upgraded in @supports below. 0.86 alpha keeps
+     #15201a text >= 12:1 even over pure black content. */
+  --glass-bg: rgb(255 255 255 / 0.86);
+  --glass-bg-solid: #ffffff;
+  --glass-bg-thick: rgb(255 255 255 / 0.92); /* sheets */
+  --glass-border: rgb(255 255 255 / 0.6);
+  --glass-edge: rgb(21 32 26 / 0.08);        /* outer hairline */
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.7);
+  --glass-blur: none;
+  --glass-text: #15201a;
+  --glass-text-secondary: #3e4a44;           /* 6.69:1 worst case (over black) */
+  --overlay-chip-bg: rgb(0 0 0 / 0.6);       /* scan caption; white text 5.74:1 worst case */
+  --overlay-chip-text: #ffffff;
+
+  /* ---- Typography (rem so it follows OS text size) ------------------------ */
+  --font-sans: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
+  --font-numeric: var(--font-sans);
+
+  --text-xs: 0.75rem;     /* 12 — captions, legal (min size) */
+  --text-sm: 0.875rem;    /* 14 — secondary, footnotes */
+  --text-base: 1.0625rem; /* 17 — body */
+  --text-md: 1.25rem;     /* 20 — card titles, verdict detail */
+  --text-lg: 1.5rem;      /* 24 — verdict title */
+  --text-xl: 1.75rem;     /* 28 — view title (h1) */
+  --text-2xl: 2.25rem;    /* 36 — score number */
+
+  --leading-tight: 1.2;
+  --leading-normal: 1.45;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --tracking-tight: -0.01em;
+
+  /* ---- Spacing (4 px grid) ----------------------------------------------- */
+  --space-0: 0;
+  --space-1: 0.25rem;  /* 4 */
+  --space-2: 0.5rem;   /* 8 */
+  --space-3: 0.75rem;  /* 12 */
+  --space-4: 1rem;     /* 16 — default gutter */
+  --space-5: 1.5rem;   /* 24 */
+  --space-6: 2rem;     /* 32 */
+  --space-7: 3rem;     /* 48 */
+  --space-8: 4rem;     /* 64 */
+  --content-max: 40rem; /* 640 px reading column */
+  --gutter: var(--space-4);
+
+  /* ---- Radii (concentric: inner = outer - padding) ------------------------ */
+  --radius-xs: 6px;
+  --radius-sm: 10px;    /* chips' inner icon, inputs inside cards */
+  --radius-md: 14px;    /* buttons, inputs */
+  --radius-lg: 22px;    /* cards  (= md + 8 px padding) */
+  --radius-xl: 30px;    /* sheets, tab bar (= lg + 8 px) */
+  --radius-pill: 999px;
+
+  /* ---- Elevation ---------------------------------------------------------- */
+  --shadow-sm: 0 1px 2px rgb(16 24 20 / 0.06), 0 1px 1px rgb(16 24 20 / 0.04);
+  --shadow-md: 0 4px 12px rgb(16 24 20 / 0.08), 0 1px 3px rgb(16 24 20 / 0.06);
+  --shadow-float: 0 10px 30px rgb(16 24 20 / 0.14), 0 2px 6px rgb(16 24 20 / 0.08);
+
+  /* ---- Motion ------------------------------------------------------------- */
+  --dur-instant: 80ms;
+  --dur-fast: 150ms;
+  --dur-base: 240ms;
+  --dur-slow: 360ms;
+  --dur-shimmer: 1400ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.3, 0, 0, 1.15); /* tiny settle, used on press release */
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  /* ---- Sizes -------------------------------------------------------------- */
+  --touch-min: 44px;          /* primary actions */
+  --touch-min-secondary: 24px;/* WCAG 2.5.8 floor */
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --tabbar-height: 64px;
+  --toolbar-height: 52px;
+  --icon-sm: 1rem;
+  --icon-md: 1.25rem;
+  --icon-lg: 1.75rem;
+  --icon-xl: 2.5rem;
+
+  /* ---- Safe areas -------------------------------------------------------- */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+/* ---- Real glass where the browser can do it cheaply ---------------------- */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass-blur: blur(20px) saturate(170%);
+  }
+}
+
+/* ---- Dark ----------------------------------------------------------------- */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #0d1310;
+    --color-surface: #18201b;
+    --color-surface-2: #232c27;
+    --color-text: #eaf0ec;            /* 14.41:1 on surface */
+    --color-text-secondary: #a7b3ac;  /* 7.68:1 on surface, 6.63:1 on surface-2 */
+    --color-border: #2f3a34;
+    --color-border-strong: #6e7c74;   /* 3.80:1 on surface */
+    --color-skeleton: #26302a;
+    --color-scrim: rgb(0 0 0 / 0.6);
+
+    --color-accent: #7dd3a0;          /* 9.27:1 on surface */
+    --color-on-accent: #0d1310;       /* 10.47:1 */
+    --color-accent-tint: #1e3a2a;
+    --color-on-accent-tint: #a6e6bf;  /* 8.67:1 */
+    --color-focus: #8ab4f8;           /* 7.90:1 on surface */
+    --color-danger: #ffb4ab;
+    --color-on-danger: #3a0905;       /* 10.13:1 */
+
+    --verdict-contains-fg: #ffb4ab;      /* 9.60:1 on tint */
+    --verdict-contains-bg: #3a1411;
+    --verdict-contains-solid: #ffb4ab;
+    --verdict-contains-on-solid: #3a0905;/* 10.13:1 */
+    --verdict-may-contain-fg: #ffcc80;   /* 10.16:1 */
+    --verdict-may-contain-bg: #33240a;
+    --verdict-may-contain-border: #ffcc80;
+    --verdict-unknown-fg: #c3c9d1;       /* 8.09:1 */
+    --verdict-unknown-bg: #2a2f35;
+    --verdict-none-listed-fg: #8edba8;   /* 8.76:1 */
+    --verdict-none-listed-bg: #12301d;
+
+    --risk-extreme-fg: #ffb0c8;
+    --risk-extreme-solid: #ffb0c8;
+    --risk-extreme-on-solid: #3b0418;    /* 10.11:1 */
+    --risk-high-fg: #ffb68f;             /* 9.26:1 on tint */
+    --risk-high-bg: #3a1a0a;
+    --risk-moderate-fg: #ffcc80;
+    --risk-moderate-bg: #33240a;
+    --risk-low-fg: #8edba8;
+    --risk-low-bg: #12301d;
+    --risk-unknown-fg: #c3c9d1;
+    --risk-unknown-bg: #2a2f35;
+
+    --glass-bg: rgb(24 32 27 / 0.84);    /* #eaf0ec text 8.67:1 even over white */
+    --glass-bg-solid: #18201b;
+    --glass-bg-thick: rgb(24 32 27 / 0.92);
+    --glass-border: rgb(255 255 255 / 0.1);
+    --glass-edge: rgb(0 0 0 / 0.5);
+    --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.08);
+    --glass-text: #eaf0ec;
+    --glass-text-secondary: #b9c4bd;     /* 5.58:1 worst case (over white) */
+
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-md: 0 4px 12px rgb(0 0 0 / 0.45);
+    --shadow-float: 0 10px 30px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.4);
+  }
+}
+
+/* ---- Reduced transparency: glass becomes opaque --------------------------- */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-bg: var(--glass-bg-solid);
+    --glass-bg-thick: var(--glass-bg-solid);
+    --glass-blur: none;
+    --overlay-chip-bg: #000000;
+  }
+}
+
+/* ---- Increased contrast ---------------------------------------------------- */
+@media (prefers-contrast: more) {
+  :root {
+    --color-text-secondary: #2e3934;   /* 11.99:1 */
+    --color-border: #3e4a44;
+    --color-border-strong: #3e4a44;    /* 9.26:1 */
+    --glass-bg: var(--glass-bg-solid);
+    --glass-bg-thick: var(--glass-bg-solid);
+    --glass-blur: none;
+    --glass-border: var(--color-border-strong);
+    --glass-text-secondary: var(--color-text);
+    --overlay-chip-bg: #000000;
+  }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root {
+    --color-text-secondary: #ced8d2;   /* 11.40:1 */
+    --color-border: #a7b3ac;
+    --color-border-strong: #a7b3ac;
+  }
+}
+
+/* Windows High Contrast / forced colours: let the system palette win. */
+@media (forced-colors: active) {
+  :root {
+    --glass-bg: Canvas;
+    --glass-bg-thick: Canvas;
+    --glass-blur: none;
+    --color-focus: Highlight;
+  }
+}
+
+/* ---- Reduced motion: durations go to zero --------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-instant: 0ms;
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+    --dur-shimmer: 0ms;
+  }
+}
