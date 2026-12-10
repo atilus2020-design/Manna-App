@@ -81,7 +81,8 @@ export default defineConfig({
             options: {
               cacheName: "off-images",
               expiration: { maxEntries: 200, maxAgeSeconds: 30 * 24 * 60 * 60, purgeOnQuotaError: true },
-              cacheableResponse: { statuses: [0, 200] },
+              // Images load with crossorigin="anonymous"; never cache opaque or error responses.
+              cacheableResponse: { statuses: [200] },
             },
           },
           {
