@@ -15,7 +15,8 @@
     "@netlify/blobs": "^11.1.12",
     "barcode-detector": "^3.2.5",
     "idb-keyval": "^6.3.0",
-    "preact": "^11.3.0"
+    "preact": "^11.3.0",
+    "zxing-wasm": "^3.1.8"
   },
   "devDependencies": {
     "@netlify/functions": "^6.2.0",
