@@ -45,8 +45,11 @@ Previews and branch deploys of that branch.
   and auto-detected sensitive variables from fork builds.
 
 ## Manna runbook rules (from the agent definition; opinion where noted)
-- `ANTHROPIC_API_KEY`, `GITHUB_TOKEN`, `SESSION_SECRET`, `CONSOLE_PASSWORD_HASH`,
-  `JOB_RUNNER_SECRET`: flagged secret, **Functions scope only**, never in `netlify.toml`, never `VITE_`.
+- `ANTHROPIC_API_KEY`, `GITHUB_TOKEN`, `CONSOLE_SESSION_SECRET` (≥ 32 chars), `CONSOLE_PASSWORD_HASH`
+  (scrypt hash from `npm run console:hash`; no plaintext password var exists), and later
+  `JOB_RUNNER_SECRET` (not used until background jobs are built): flagged secret, **Functions scope
+  only**, Production deploy context only, never in `netlify.toml`, never `VITE_`. Full table:
+  `docs/ops/runbook.md` §2 (as built, commit 5b959c8).
 - Scopes need Pro/Enterprise; on a lower plan the variables are available to builds too, so the
   `dist/` secret grep and Netlify secret scanning become the main guard (check the plan).
 - Give Deploy Previews different (or no) values for `GITHUB_TOKEN` so preview builds can't commit to `main` (opinion).

@@ -11,6 +11,7 @@ Reference notes and worked examples for building the Agent Console (chat, tools,
 | [docs/claude-tool-use.md](docs/claude-tool-use.md) | Tool definitions, `strict`, the tool_use / tool_result loop rules, `tool_choice` (forced = 400 on Opus 5.5) | 2026-12-10 |
 | [docs/claude-errors-rate-limits.md](docs/claude-errors-rate-limits.md) | HTTP error types, SDK retry rules, rate-limit headers, request size limits | 2026-12-10 |
 | [docs/github-commits-api.md](docs/github-commits-api.md) | GitHub API versions (`2026-03-10`), Contents PUT (`sha` rule), Git refs/trees/commits for atomic commits | 2026-12-10 |
+| [docs/manna-console-as-built.md](docs/manna-console-as-built.md) | Manna-internal (source: `docs/05-agent-console.md` §6-7): env vars and cookie, step-up password on approve, `pendingCommitSha` recovery, audit order, CSP on API responses, random `read_file` delimiters | written 2026-12-10 |
 
 ## examples/
 | File | What it is for | Verified |

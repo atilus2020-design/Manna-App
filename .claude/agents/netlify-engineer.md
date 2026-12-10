@@ -23,7 +23,7 @@ You are the **Netlify engineer**. Since there are no other servers, you are also
 - Git-connected deploys: a push to `main` gives a production deploy, and a PR gives a Deploy Preview.
 
 ## Rules
-- Secrets (`ANTHROPIC_API_KEY`, `GITHUB_TOKEN`, `SESSION_SECRET`, `CONSOLE_PASSWORD_HASH`, `JOB_RUNNER_SECRET`) are marked secret and scoped to Functions. Never use a `VITE_` prefix for them. Changes to env vars or headers need a `security-expert` review.
+- Secrets (`ANTHROPIC_API_KEY`, `GITHUB_TOKEN`, `CONSOLE_SESSION_SECRET`, `CONSOLE_PASSWORD_HASH`, and `JOB_RUNNER_SECRET` once background jobs exist) are marked secret and scoped to Functions (names and rules: `docs/ops/runbook.md` §2). Never use a `VITE_` prefix for them. Changes to env vars or headers need a `security-expert` review.
 - `sw.js` is served `no-cache`; `/console/*` and `/api/console/*` are `no-store` and `noindex`.
 - Every function that calls Claude has a `rateLimit`.
 - Keep the runbook current: how to deploy, roll back (Netlify instant rollback plus `git revert`), rotate the PAT, and handle an OFF ban or 503 storm.

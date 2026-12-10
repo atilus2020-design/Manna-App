@@ -19,7 +19,7 @@ Netlify build. The proposal content was written by an LLM that read untrusted re
 **proposal itself is untrusted input** even though it sits in our own Blobs store
 (OWASP LLM01 indirect injection, LLM06 excessive agency).
 
-Assets: `GITHUB_TOKEN` (write to the repo = write to production), `SESSION_SECRET`,
+Assets: `GITHUB_TOKEN` (write to the repo = write to production), `CONSOLE_SESSION_SECRET`,
 `CONSOLE_PASSWORD_HASH`, integrity of `main`, the build pipeline, the audit log.
 
 ## 2. STRIDE table

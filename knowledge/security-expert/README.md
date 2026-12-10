@@ -20,36 +20,30 @@ so no numbers from it are cited (noted in `owasp-password-storage.md`).
 ## examples/
 | File | What it shows | Verified |
 |---|---|---|
-| [examples/password-gate.mts](examples/password-gate.mts) | scrypt hash + constant-time verify, HMAC-signed 8 h session cookie, cookie attributes | Run: 14/14 checks pass |
-| [examples/path-allowlist.mts](examples/path-allowlist.mts) | Server-side allow-list for agent proposals: traversal, absolute, encoded, case, Unicode, symlink/submodule/mode tricks | Run: 49/49 cases pass |
+| [examples/password-gate.mts](examples/password-gate.mts) | scrypt hash + constant-time verify, HMAC-signed 2 h session cookie `__Host-manna_console`, env names `CONSOLE_PASSWORD_HASH` / `CONSOLE_SESSION_SECRET` (as built, `netlify/functions/_lib/auth.mts`) | Re-run 2026-12-10 after the as-built update: `node examples/password-gate.mts` → 14/14 passed |
+| [examples/path-allowlist.mts](examples/path-allowlist.mts) | Mirror of the real allow-list (`netlify/functions/_lib/allowlist.mts`): console/loader/security-doc denies, public/ asset-only, nested config denies, dotfiles, trailing-dot segments, case, Unicode, symlink/submodule/directory/mode tricks | Re-run 2026-12-10 after rewrite for commit 5b959c8: `node examples/path-allowlist.mts` → 89/89 passed |
 | [examples/threat-model-approve-commit.md](examples/threat-model-approve-commit.md) | STRIDE table for Approve → commit with two "Should fix" findings (approve race, login lockout window) | Design review, not executable |
 
 ### How the code examples were verified (2026-12-10, Node v22.23.5, from the repo root)
 
+Trimmed real output, re-run 2026-12-10 against the as-built console (commit 5b959c8):
+
 ```
 $ node knowledge/security-expert/examples/password-gate.mts
-hash format: scrypt$131072$8$1$<salt>$<hash>  (330 ms)
+hash format: scrypt$131072$8$1$<salt>$<hash>  (269 ms)
 PASS  accept: correct password
 PASS  reject: wrong password
+PASS  reject: empty password
 ...
-PASS  session: expired at 8h
-PASS  session: forged payload with old MAC rejected
+PASS  session: expired at 2h
 ...
 14/14 passed
 
 $ node knowledge/security-expert/examples/path-allowlist.mts
 PASS  allow  plain source file                  ok
-PASS  deny   parent traversal                   dot segment
-PASS  deny   url-encoded traversal              disallowed character
-PASS  deny   upper-case .GITHUB                 denied directory
-PASS  deny   knowledge folder                   denied directory
-PASS  deny   symlink mode                       mode 120000 not allowed
-PASS  deny   write through symlinked parent     parent is a symlink
-...
-49/49 passed
-
-$ npx tsc --noEmit -p /tmp/claude-0/s/945604994895/scratchpad/security-expert/tsconfig.json
-(no output, exit 0)
+PASS  allow  component                          ok
+PASS  allow  nested test                        ok
+89/89 passed
 ```
 
 Node 22 runs `.mts` directly by stripping types. Type-checking used a temporary tsconfig in the

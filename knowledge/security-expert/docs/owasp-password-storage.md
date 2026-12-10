@@ -37,5 +37,17 @@ generic error messages; read the full page before citing it.
   128 MiB (default is 32 MiB). See `../examples/password-gate.mts`.
 - 128 MiB per login fits in the default 1024 MB Netlify function memory; combined with a login
   rate limit it also bounds DoS.
-- Store `CONSOLE_PASSWORD_HASH` as `scrypt$N$r$p$salt$hash` in a secret, Functions-scoped env var.
-- Compare derived keys with `crypto.timingSafeEqual`; cap password length (e.g. 1 KB) before hashing.
+- As built (commit 5b959c8, `netlify/functions/_lib/auth.mts`, docs/05 §6): the only password
+  env var is `CONSOLE_PASSWORD_HASH` = `scrypt$N$r$p$saltB64$hashB64` (PHC-like: algorithm and
+  parameters stored with the hash, as OWASP advises), in a secret, Functions-scoped,
+  Production-only env var. Generate it with `npm run console:hash`
+  (`scripts/hash-console-password.mjs`, reads the passphrase twice without echo). No plaintext
+  password is configured anywhere. A missing or malformed value, or one weaker than N=2^17 / r=8
+  (or salt < 16 bytes), disables the console (503).
+- Verification always runs scrypt (a non-string, empty or > 1 KB candidate is hashed as "" and
+  then refused), NFC-normalises the input, and compares with `crypto.timingSafeEqual`.
+- The same check is the step-up password on Approve, counted against the same Blobs lockout as
+  login (5 per 15 min per IP, IPv6 per /64; 100 verifications/hour site-wide).
+- The session secret is a separate env var, `CONSOLE_SESSION_SECRET` (≥ 32 chars); the cookie is
+  `__Host-manna_console`, 2 h. Changing the password does not revoke sessions; rotating the
+  session secret does.

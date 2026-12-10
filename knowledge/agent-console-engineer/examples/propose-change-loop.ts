@@ -19,8 +19,11 @@ const MODEL = "claude-opus-5-5";
 const MAX_STEPS = 8;
 
 // ---- Validation (shared with approve-time re-validation) ---------------------------------
-const ALLOW_PREFIXES = ["src/", "tests/", "docs/", "public/", "scripts/"];
-const DENY_PATTERNS = [/^\.env/, /(^|\/)\.env/, /^netlify\.toml$/, /^\.github\//, /^\.claude\//, /^netlify\/functions\//, /^package(-lock)?\.json$/];
+// SIMPLIFIED for this example. Manna's real rules (more denies: src/console/, the app shell,
+// docs/ops|security, public/ asset-only, dotfiles, nested configs, invisible characters...) are in
+// netlify/functions/_lib/allowlist.mts and mirrored in knowledge/security-expert/examples/path-allowlist.mts.
+const ALLOW_PREFIXES = ["src/", "tests/", "docs/", "public/"];
+const DENY_PATTERNS = [/^scripts\//, /^src\/console\//, /^\.env/, /(^|\/)\.env/, /^netlify\.toml$/, /^\.github\//, /^\.claude\//, /^netlify\/functions\//, /^package(-lock)?\.json$/];
 const SECRET_PATTERNS = [/sk-ant-/, /github_pat_/, /ghp_[A-Za-z0-9]{20,}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/];
 const MAX_FILE_BYTES = 200 * 1024;
 const MAX_FILES = 20;
