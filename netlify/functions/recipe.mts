@@ -27,7 +27,7 @@ const MODEL = "claude-opus-5-5";
 const STORE_NAME = "recipes";
 const DEFAULT_DAILY_LIMIT = 300; // Claude calls per UTC day (cache misses only)
 const MAX_DAILY_LIMIT = 5000;
-const PROMPT_VERSION = "v2";
+const PROMPT_VERSION = "v3";
 const CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const OFF_TIMEOUT_MS = 8000;
 const RESERVE_RETRIES = 5;
@@ -135,25 +135,34 @@ export function cacheKey(code: string, allergens: AllergenId[]): string {
 // Output sanitising and allergen safety net
 
 const ALLERGEN_PATTERNS: Record<AllergenId, RegExp> = {
-  peanuts: /peanut|groundnut|arachis/i,
-  milk: /milk|butter|cream|cheese|whey|casein|yog(h)?urt|ghee|lactose/i,
-  gluten: /wheat|barley|rye|spelt|semolina|couscous|soy sauce|seitan|bulgur|farro|malt/i,
-  eggs: /egg|albumin|mayonnaise|meringue/i,
-  nuts: /almond|hazelnut|walnut|cashew|pecan|pistachio|macadamia|brazil nut/i,
-  sesame: /sesame|tahini/i,
-  soybeans: /soy|soya|tofu|edamame|miso|tempeh/i,
-  fish: /fish|anchov|tuna|salmon|cod|sardine/i,
-  crustaceans: /shrimp|prawn|crab|lobster|crayfish/i,
-  molluscs: /mussel|clam|oyster|squid|octopus|scallop|snail/i,
-  celery: /celery|celeriac/i,
-  mustard: /mustard/i,
-  sulphites: /sulphite|sulfite|wine|vinegar|dried apricot/i,
-  lupin: /lupin|lupine/i,
+  peanuts: /\b(?:peanut|groundnut|arachis|satay|monkey nut)/i,
+  milk: /\b(?:milk|butter|cream|cheese|whey|casein|yog(?:h)?urt|ghee|lactose|mozzarella|parmesan|ricotta|paneer|kefir|custard|quark|mascarpone|feta|halloumi|curd|dairy|cr[eè]me|gelato)/i,
+  gluten: /\b(?:wheat|flour|bread|breadcrumb|panko|pasta|noodle|couscous|bulgur|semolina|spelt|kamut|einkorn|emmer|durum|triticale|barley|rye|oat|malt|seitan|soy sauce|cracker|biscuit|tortilla|pastry|beer|farro|freekeh|orzo|dough|pita|naan|brioche|baguette|croissant|ramen|gnocchi|pretzel|wafer|bran\b)/i,
+  eggs: /\b(?:egg|albumin|ovalbumin|mayonnaise|mayo\b|meringue|aioli|yolk|eggnog|hollandaise|custard)/i,
+  nuts: /\b(?:almond|hazelnut|walnut|cashew|pecan|pistachio|macadamia|brazil nut|nuts?\b|pine nut|praline|marzipan|nougat|frangipane|pesto|gianduja|nutella)/i,
+  sesame: /\b(?:sesame|tahini|tahina|halva|halvah|gomashio|benne)/i,
+  soybeans: /\b(?:soy|soya|tofu|edamame|miso|tempeh|natto|tamari|shoyu)/i,
+  fish: /\b(?:fish|anchov|tuna|salmon|cod|sardine|mackerel|trout|haddock|hake|pollock|halibut|worcestershire|herring|plaice|sole\b|bass\b|snapper|tilapia|eel\b|pilchard|sprat|swordfish|monkfish|bream)/i,
+  crustaceans: /\b(?:shrimp|prawn|crab|lobster|crayfish|crawfish|scampi|langoustine|krill)/i,
+  molluscs: /\b(?:mussel|clam|oyster|squid|octopus|scallop|snail|calamari|cuttlefish|whelk|abalone|cockle|winkle|escargot)/i,
+  celery: /\b(?:celery|celeriac)/i,
+  mustard: /\b(?:mustard|dijon)/i,
+  sulphites: /\b(?:sulphite|sulfite|sulphur dioxide|sulfur dioxide|metabisulphite|metabisulfite|wine|vinegar|dried apricot|dried fruit|raisin|sultana|cider|sherry|vermouth|balsamic)/i,
+  lupin: /\b(?:lupin|lupine|lupini)/i,
 };
 
-/** Deliberately conservative keyword check; false positives are accepted. */
+/**
+ * Deliberately conservative keyword check; false positives are accepted (the client falls back to swap cards).
+ * Checks title, ingredient names AND amounts, steps and swap targets. allergenNotes, disclaimer, swaps[].from
+ * and swaps[].why are excluded on purpose: they legitimately name the allergen being avoided or replaced.
+ */
 export function violatesAllergens(r: Recipe, allergens: AllergenId[]): boolean {
-  const texts = [...r.ingredients.map((i) => i.item), ...r.steps, ...r.swaps.map((s) => s.to)];
+  const texts = [
+    r.title,
+    ...r.ingredients.flatMap((i) => [i.item, i.amount]),
+    ...r.steps,
+    ...r.swaps.map((s) => s.to),
+  ];
   return allergens.some((a) => texts.some((t) => ALLERGEN_PATTERNS[a].test(t)));
 }
 

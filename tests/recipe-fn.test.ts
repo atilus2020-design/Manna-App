@@ -50,7 +50,7 @@ vi.mock("@anthropic-ai/sdk", () => {
 
 vi.mock("@netlify/blobs", () => ({ getStore: getStoreMock, getDeployStore: getDeployStoreMock }));
 
-import handler, { cacheKey, config, MAX_BODY_BYTES } from "../netlify/functions/recipe.mts";
+import handler, { cacheKey, config, MAX_BODY_BYTES, violatesAllergens } from "../netlify/functions/recipe.mts";
 
 const ORIGIN = "https://manna.example";
 
@@ -71,9 +71,9 @@ const offProduct = {
 const fetchMock = vi.fn();
 
 const recipe = {
-  title: "Oat and cocoa crunch",
+  title: "Banana and cocoa crunch",
   servings: 4,
-  ingredients: [{ item: "rolled oats (certified gluten-free)", amount: "200 g" }],
+  ingredients: [{ item: "buckwheat flakes", amount: "200 g" }],
   steps: ["Mix", "Bake at 160 C for 20 min"],
   swaps: [{ from: "sugar", to: "mashed banana", why: "less added sugar" }],
   allergenNotes: "Avoids milk and gluten. Check every label.",
@@ -324,7 +324,7 @@ describe("POST /api/recipe", () => {
       ...recipe,
       title: "T".repeat(500),
       allergenNotes: "n".repeat(900),
-      ingredients: Array.from({ length: 30 }, () => ({ item: "oats", amount: "a".repeat(900) })),
+      ingredients: Array.from({ length: 30 }, () => ({ item: "buckwheat", amount: "a".repeat(900) })),
       steps: Array.from({ length: 30 }, () => "s".repeat(900)),
       swaps: Array.from({ length: 30 }, () => ({ from: "x", to: "y", why: "w".repeat(900) })),
     };
@@ -387,5 +387,44 @@ describe("POST /api/recipe", () => {
     blobMeta.set(recipeKey(), { createdAt: new Date().toISOString() });
     await handler(req(validBody));
     expect(blobData.has(`_usage/${today()}`)).toBe(false);
+  });
+});
+
+describe("violatesAllergens", () => {
+  const clean = {
+    title: "Banana and cocoa crunch",
+    servings: 4,
+    ingredients: [{ item: "buckwheat flakes", amount: "200 g" }, { item: "banana", amount: "2" }],
+    steps: ["Mix", "Bake at 160 C for 20 min"],
+    swaps: [{ from: "sugar", to: "mashed banana", why: "less added sugar" }],
+    allergenNotes: "Avoids milk and gluten. Check every label.",
+    disclaimer: "Not medical advice.",
+  };
+  type Id = Parameters<typeof violatesAllergens>[1][number];
+  const cases: [Id, string, string][] = [
+    ["gluten", "panko", "oat"], ["gluten", "tortilla", "beer"], ["gluten", "kamut", "pastry"],
+    ["milk", "mozzarella", "feta"], ["milk", "paneer", "kefir"],
+    ["nuts", "pesto", "marzipan"], ["nuts", "mixed nuts", "pine nuts"],
+    ["fish", "mackerel", "worcestershire sauce"], ["fish", "haddock", "trout"],
+    ["crustaceans", "scampi", "krill"], ["crustaceans", "langoustine", "crab"],
+    ["molluscs", "calamari", "cuttlefish"], ["molluscs", "whelks", "abalone"],
+    ["eggs", "aioli", "meringue"], ["eggs", "egg yolk", "mayonnaise"],
+    ["soybeans", "tofu", "tempeh"], ["soybeans", "edamame", "miso paste"],
+    ["peanuts", "groundnut oil", "satay sauce"], ["sesame", "tahini", "halva"],
+    ["mustard", "dijon", "mustard seeds"], ["celery", "celeriac", "celery salt"],
+    ["lupin", "lupin flour", "lupini beans"], ["sulphites", "red wine", "raisins"],
+  ];
+  it("accepts a clean recipe", () => {
+    expect(violatesAllergens(clean, cases.map((c) => c[0]))).toBe(false);
+  });
+  it.each(cases)("%s: rejects %s (title), %s (amount) and in item/steps/swaps", (a, t1, t2) => {
+    expect(violatesAllergens({ ...clean, title: `${t1} bake` }, [a])).toBe(true);
+    expect(violatesAllergens({ ...clean, ingredients: [{ item: "water", amount: `100 g ${t2}` }] }, [a])).toBe(true);
+    expect(violatesAllergens({ ...clean, ingredients: [{ item: t1, amount: "1" }] }, [a])).toBe(true);
+    expect(violatesAllergens({ ...clean, steps: [`Add the ${t2}`] }, [a])).toBe(true);
+    expect(violatesAllergens({ ...clean, swaps: [{ from: "x", to: t1, why: "y" }] }, [a])).toBe(true);
+  });
+  it("does not flag allergens the user did not select", () => {
+    expect(violatesAllergens({ ...clean, title: "Mozzarella pasta" }, ["fish"])).toBe(false);
   });
 });
