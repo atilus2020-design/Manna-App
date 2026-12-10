@@ -100,3 +100,12 @@ Key: ● = owner (final say), ○ = shares the skill (contributes or reviews).
 7. orchestrator signs off.
 
 **Agent Console rule.** In the deployed console, agents only *propose* changes. Paths under `.claude/**`, `netlify/**`, `netlify.toml`, `.github/**`, `scripts/**` and `package*.json` are outside the console allow-list. Changes there, including meta-agent changes to agents, go through normal git review.
+
+## Agent knowledge
+
+Every agent has its own folder, `knowledge/<agent-name>/`, containing:
+- `README.md`: an index of the folder, with the date each source was read.
+- `docs/`: reference notes taken from official documentation. Each note starts with its source link.
+- `examples/`: two or three small worked examples. Every code example has been run or type-checked, and its README gives the command and the real output.
+
+Each agent file has a **Before you answer** section. It tells the agent to read its whole knowledge folder first and to trust it over memory. The meta-agent owns the knowledge folders and keeps them up to date. The Agent Console cannot change `knowledge/` or `.claude/`: changes there go through normal git review.
