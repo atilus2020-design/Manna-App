@@ -1,0 +1,84 @@
+/*
+ * Manna "glass card" — chrome-only translucent surface (tab bar, top bar, sheet header,
+ * scan-overlay chip). NEVER used behind paragraphs of body text.
+ *
+ * Strategy (see ../../docs/01 and ../../docs/05):
+ *  1. Default = SOLID fill. Works everywhere, including browsers without backdrop-filter.
+ *  2. Upgrade to translucent + blur only inside @supports (backdrop-filter).
+ *  3. Drop back to solid for prefers-reduced-transparency: reduce (Chrome/Android only)
+ *     and prefers-contrast: more (Increase Contrast analogue).
+ *  4. Because iOS Safari cannot report Reduce Transparency, the translucent fill alpha is
+ *     chosen so text passes WCAG 4.5:1 even over a pure black OR pure white backdrop.
+ *     contrast.mjs (next to this file) parses THIS file and proves it.
+ */
+
+:root {
+  /* light */
+  --glass-fill: rgb(255 255 255 / 0.8);
+  --glass-fill-solid: #ffffff;
+  --glass-text: #15201a;
+  --glass-text-secondary: #3e4a44;
+  --glass-hairline: rgb(21 32 26 / 0.14); /* decorative only, not meaning-bearing */
+  --glass-blur: 20px;
+  --glass-saturate: 1.6;
+  --page-bg: #f3f5f2;
+  --focus-ring: #0b57d0;
+  --accent: #24613f;
+  --on-accent: #ffffff;
+  --scan-dim: rgb(0 0 0 / 0.6); /* camera overlay chip; white text on top */
+  --scan-dim-apple-35: rgb(0 0 0 / 0.35); /* HIG "35% dimming layer" — kept only to show it is NOT enough for small text */
+  --radius-card: 1.25rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --glass-fill: rgb(28 33 30 / 0.8);
+    --glass-fill-solid: #1c211e;
+    --glass-text: #f2f5f3;
+    --glass-text-secondary: #b9c4be;
+    --glass-hairline: rgb(255 255 255 / 0.16);
+    --page-bg: #0f1311;
+    --focus-ring: #8ab4f8;
+    --accent: #7fd1a0;
+    --on-accent: #0b2416;
+  }
+}
+
+.glass-card {
+  background: var(--glass-fill-solid);
+  color: var(--glass-text);
+  border: 1px solid var(--glass-hairline);
+  border-radius: var(--radius-card);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+
+.glass-card .secondary { color: var(--glass-text-secondary); }
+
+.glass-card :focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .glass-card {
+    background: var(--glass-fill);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass-card {
+    background: var(--glass-fill-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .glass-card { border-color: var(--glass-text); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-card { transition: none; }
+}
