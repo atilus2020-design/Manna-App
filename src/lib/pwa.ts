@@ -138,6 +138,19 @@ export function isIosSafari(ua: string = navigator.userAgent, nav: Pick<Navigato
   return isIos(ua, nav) && /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|YaBrowser|DuckDuckGo/i.test(ua);
 }
 
+/**
+ * An iOS browser that offers Share → Add to Home Screen: Safari, and since iOS 16.4 also Chrome, Edge and Firefox.
+ * In-app browsers and wrappers (Google app, Facebook, Instagram, etc.) don't, so no hint there.
+ */
+export function isIosInstallCapable(ua: string = navigator.userAgent, nav: Pick<Navigator, "platform" | "maxTouchPoints"> = navigator): boolean {
+  if (!isIos(ua, nav)) return false;
+  if (isIosSafari(ua, nav)) return true;
+  const m = /(?:CriOS|EdgiOS|FxiOS)\/[\d.]+/.test(ua) ? /OS (\d+)_(\d+)/.exec(ua) : null;
+  if (!m) return false;
+  const major = Number(m[1]), minor = Number(m[2]);
+  return major > 16 || (major === 16 && minor >= 4);
+}
+
 function readStorage(key: string): string | null {
   try {
     return localStorage.getItem(key);
@@ -148,11 +161,11 @@ function readStorage(key: string): string | null {
 
 /**
  * True when the one-time "Share → Add to Home Screen" hint should be shown:
- * iOS Safari, not already running as a Home Screen app, and not dismissed before.
+ * an iOS browser that can add to the Home Screen, not already running as a Home Screen app, and not dismissed before.
  */
 export function shouldShowIosInstallHint(): boolean {
   if (typeof window === "undefined") return false;
-  return isIosSafari() && !isStandalone() && readStorage(IOS_HINT_STORAGE_KEY) === null;
+  return isIosInstallCapable() && !isStandalone() && readStorage(IOS_HINT_STORAGE_KEY) === null;
 }
 
 /** Records that the user dismissed (or acted on) the iOS hint, so it never shows again. */

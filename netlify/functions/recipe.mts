@@ -27,6 +27,10 @@ const MODEL = "claude-opus-5-5";
 const STORE_NAME = "recipes";
 const DEFAULT_DAILY_LIMIT = 300; // Claude calls per UTC day (cache misses only)
 const MAX_DAILY_LIMIT = 5000;
+// Server-side Open Food Facts lookups per UTC day (cache misses only). Bounds how hard a scripted client on
+// rotating IPs can make our egress IPs and User-Agent hit OFF with random barcodes.
+const DEFAULT_OFF_DAILY_LIMIT = 1000;
+const MAX_OFF_DAILY_LIMIT = 10000;
 const PROMPT_VERSION = "v3";
 const CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const OFF_TIMEOUT_MS = 8000;
@@ -269,8 +273,8 @@ function utcDay(): string {
 type Reserve = "ok" | "limit" | "unavailable";
 
 /** Atomic daily call reservation via conditional writes. Fails closed. */
-export async function reserveCall(store: Store, limit: number): Promise<Reserve> {
-  const counterKey = `_usage/${utcDay()}`;
+export async function reserveCall(store: Store, limit: number, prefix = "_usage"): Promise<Reserve> {
+  const counterKey = `${prefix}/${utcDay()}`;
   try {
     for (let i = 0; i < RESERVE_RETRIES; i++) {
       const cur = await store.getWithMetadata(counterKey, { type: "text", consistency: "strong" });
@@ -289,6 +293,11 @@ export async function reserveCall(store: Store, limit: number): Promise<Reserve>
   } catch {
     return "unavailable";
   }
+}
+
+function dailyLimit(raw: string | undefined, fallback: number, max: number): number {
+  const n = Math.floor(Number(raw));
+  return Number.isFinite(n) && n > 0 ? Math.min(max, n) : fallback;
 }
 
 function openStore(): Store {
@@ -332,6 +341,11 @@ export default async function handler(req: Request): Promise<Response> {
     console.warn("recipe: cache read failed");
   }
 
+  const offLimit = dailyLimit(process.env.RECIPE_OFF_DAILY_LIMIT, DEFAULT_OFF_DAILY_LIMIT, MAX_OFF_DAILY_LIMIT);
+  const offReserved = await reserveCall(store, offLimit, "_off");
+  if (offReserved === "limit") return jsonError(503, "recipe_unavailable", "Daily recipe limit reached. Try again tomorrow.");
+  if (offReserved !== "ok") return jsonError(503, "recipe_unavailable");
+
   let product: OffProduct;
   try {
     product = await fetchProduct(input.code);
@@ -341,8 +355,7 @@ export default async function handler(req: Request): Promise<Response> {
     return jsonError(502, "recipe_failed", FAILED_MSG);
   }
 
-  const envLimit = Math.floor(Number(process.env.RECIPE_DAILY_LIMIT));
-  const limit = Number.isFinite(envLimit) && envLimit > 0 ? Math.min(MAX_DAILY_LIMIT, envLimit) : DEFAULT_DAILY_LIMIT;
+  const limit = dailyLimit(process.env.RECIPE_DAILY_LIMIT, DEFAULT_DAILY_LIMIT, MAX_DAILY_LIMIT);
   const reserved = await reserveCall(store, limit);
   if (reserved === "limit") return jsonError(503, "recipe_unavailable", "Daily recipe limit reached. Try again tomorrow.");
   if (reserved !== "ok") return jsonError(503, "recipe_unavailable");

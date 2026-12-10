@@ -11,6 +11,7 @@ import {
   dismissIosInstallHint,
   initPwa,
   isIos,
+  isIosInstallCapable,
   isIosSafari,
   isStandalone,
   onInstallAvailabilityChange,
@@ -90,6 +91,20 @@ describe("platform detection", () => {
     expect(isIosSafari(UA.ipadOs, { maxTouchPoints: 5 } as Navigator)).toBe(true);
     expect(isIosSafari(UA.ipadOs, { maxTouchPoints: 0 } as Navigator)).toBe(false); // real Mac
     expect(isIosSafari(UA.android, { maxTouchPoints: 5 } as Navigator)).toBe(false);
+  });
+
+  it("treats Chrome/Edge/Firefox on iOS 16.4+ as install-capable, but not older iOS or in-app browsers", () => {
+    const nav = { maxTouchPoints: 5 } as Navigator;
+    const ios = (v: string, tail: string) =>
+      `Mozilla/5.0 (iPhone; CPU iPhone OS ${v} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${tail}`;
+    expect(isIosInstallCapable(UA.iphoneSafari, nav)).toBe(true);
+    expect(isIosInstallCapable(ios("18_1", "CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1"), nav)).toBe(true);
+    expect(isIosInstallCapable(ios("16_4", "FxiOS/133.0 Mobile/15E148 Safari/605.1.15"), nav)).toBe(true);
+    expect(isIosInstallCapable(ios("17_0", "EdgiOS/131.0 Version/17.0 Mobile/15E148 Safari/604.1"), nav)).toBe(true);
+    expect(isIosInstallCapable(ios("16_3", "CriOS/120.0 Mobile/15E148 Safari/604.1"), nav)).toBe(false);
+    expect(isIosInstallCapable(ios("18_1", "Mobile/15E148 GSA/340.0 Safari/604.1"), nav)).toBe(false);
+    expect(isIosInstallCapable(ios("18_1", "Mobile/15E148 [FBAN/FBIOS;FBAV/490.0]"), nav)).toBe(false);
+    expect(isIosInstallCapable(UA.android, nav)).toBe(false);
   });
 
   it("detects standalone via display-mode and navigator.standalone", () => {

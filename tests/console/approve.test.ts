@@ -119,7 +119,7 @@ describe("approve: happy path", () => {
       "PATCH /git/refs/heads/main",
     ]);
     for (const c of gh.calls) {
-      expect(c.headers.authorization).toBe("Bearer test-token-not-a-secret");
+      expect(c.headers.authorization).toBe("Bearer github_pat_test-token-not-a-secret");
       expect(c.headers["x-github-api-version"]).toBe("2026-03-10");
       expect(c.headers.accept).toBe("application/vnd.github+json");
     }

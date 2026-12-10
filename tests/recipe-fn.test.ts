@@ -111,6 +111,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   process.env.ANTHROPIC_API_KEY = "test-key-not-real";
   delete process.env.RECIPE_DAILY_LIMIT;
+  delete process.env.RECIPE_OFF_DAILY_LIMIT;
   delete process.env.CONTEXT;
 });
 
@@ -380,6 +381,24 @@ describe("POST /api/recipe", () => {
     const res = await handler(req(validBody));
     expect(res.status).toBe(503);
     expect(createMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 503 without calling OFF once the daily OFF lookup ceiling is reached", async () => {
+    process.env.RECIPE_OFF_DAILY_LIMIT = "2";
+    blobData.set(`_off/${today()}`, "2");
+    const res = await handler(req(validBody));
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toBe("recipe_unavailable");
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(createMock).not.toHaveBeenCalled();
+  });
+
+  it("counts OFF lookups even when the product is not found", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("{}", { status: 404 }));
+    const res = await handler(req(validBody));
+    expect(res.status).toBe(404);
+    expect(blobData.get(`_off/${today()}`)).toBe("1");
+    expect(blobData.get(`_usage/${today()}`)).toBeUndefined();
   });
 
   it("does not reserve a call on a cache hit", async () => {

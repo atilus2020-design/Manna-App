@@ -127,7 +127,7 @@ Use the **manual tool loop**, not an auto-runner, because Approve is a human-in-
 
 `POST /api/console/proposals/:id/approve` runs these steps:
 1. **Re-authenticate.** Valid session, CSRF check (`Origin` must equal the site URL), an approval-specific rate limit, and a **step-up password**: the request body carries the console password, verified with the same scrypt check as login and counted against the same per-IP lockout and site-wide budget. A stolen session cookie alone can't approve.
-2. **Load the proposal** from Blobs with strong consistency. Refuse if its status isn't `pending` (this makes approval idempotent).
+2. **Load the proposal** from Blobs with strong consistency. Refuse if its status isn't `proposed`; the `proposed → committing` change is a compare-and-swap on the Blobs etag (this makes approval idempotent).
 3. **Re-validate every file**:
    - the path is normalised (no `..`, no leading `/`, no backslashes);
    - the path matches the **allow-list** and no deny rule;

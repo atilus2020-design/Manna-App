@@ -18,6 +18,7 @@ Set in Netlify → Site configuration → Environment variables. Never use a `VI
 |---|---|---|---|---|
 | `ANTHROPIC_API_KEY` | **Yes** (mark "Contains secret values") | **Functions** only, **Production deploy context only** | `recipe`, `chat` | If unset, `/api/recipe` returns 503 `recipe_unavailable` and the app shows offline swap cards. |
 | `RECIPE_DAILY_LIMIT` | No | Functions | `recipe` | Max Claude calls per UTC day (cache misses only). Default 300, clamped to [1, 5000]. Atomic (see §8). |
+| `RECIPE_OFF_DAILY_LIMIT` | No | Functions | `recipe` | Max server-side OFF lookups per UTC day (cache misses, found or not). Default 1000, clamped to [1, 10000]. Atomic, fails closed. |
 | `OFF_USER_AGENT` | No | Builds and Functions | `scripts/build-risk-table.mjs`, `recipe` (server-side OFF fetch) | `Manna/1.0 (contact address)`. OFF requires a real User-Agent. |
 
 Agent Console variables (all **Functions** scope; the secret ones **Production deploy context only**, like the Anthropic key):
@@ -26,10 +27,12 @@ Agent Console variables (all **Functions** scope; the secret ones **Production d
 |---|---|---|---|
 | `CONSOLE_PASSWORD_HASH` | **Yes** | `console-login`, `approve` (step-up), all console functions | `scrypt$131072$8$1$<salt>$<hash>` printed by `npm run console:hash` (asks for the password twice without echo; or pipe it on stdin). Only the hash is stored; use a long random passphrase (≥ 12 chars). If missing, malformed or weaker than N=2^17, r=8, every console endpoint returns 503 `console_disabled`. |
 | `CONSOLE_SESSION_SECRET` | **Yes** | all console functions | ≥ 32 random chars (`openssl rand -base64 48`), unrelated to the password. Sessions are stateless: **rotating it revokes every console session immediately.** |
-| `GITHUB_TOKEN` | **Yes** | `approve`, `chat` read tools, `propose_change` | Fine-grained PAT: this repo only, Contents read/write, **no Workflows**, expiry ≤ 90 days. |
+| `GITHUB_TOKEN` | **Yes** | `approve`, `chat` read tools, `propose_change` | Fine-grained PAT: this repo only, Contents read/write, **no Workflows**, expiry ≤ 90 days. Must start with `github_pat_`; any other token type disables GitHub access. |
 | `GITHUB_REPO` | No | console | `owner/name`. |
 | `GITHUB_BRANCH` | No | console | Default `main`. |
 | `CONSOLE_DAILY_CALL_LIMIT` | No | `chat` | Claude calls per UTC day from the console, default 200, max 2000. Fails closed. |
+
+The console and GitHub access only switch on when Netlify's `CONTEXT` is `production` (or `dev` under `netlify dev`). That is a second barrier, not a replacement for scoping the secrets to Production: a Deploy Preview runs PR-controlled function code and must never receive them. Before the first deploy, also set a **monthly spend limit** on the Anthropic workspace (the daily caps count calls, not tokens) and set the fork-PR Deploy Preview policy to "Require approval".
 
 `JOB_RUNNER_SECRET` is only needed once the background-job path (docs/05 §5) is built; it is not used yet.
 

@@ -19,7 +19,7 @@ export function setConsoleEnv(extra: Record<string, string | undefined> = {}) {
   const env: Record<string, string | undefined> = {
     CONSOLE_PASSWORD_HASH: PASSWORD_HASH,
     CONSOLE_SESSION_SECRET: SECRET,
-    GITHUB_TOKEN: "test-token-not-a-secret",
+    GITHUB_TOKEN: "github_pat_test-token-not-a-secret",
     GITHUB_REPO: "acme/manna",
     GITHUB_BRANCH: "main",
     ANTHROPIC_API_KEY: "test-key",

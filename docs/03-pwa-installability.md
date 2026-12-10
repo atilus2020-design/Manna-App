@@ -20,7 +20,7 @@ UX: capture `beforeinstallprompt`, hide the default prompt, and show our own "In
 
 ## 2. iPhone / iPad (Safari, WebKit)
 
-- **No install prompt and no `beforeinstallprompt`.** The user installs via **Share → Add to Home Screen**. Show a one-time, dismissible hint with an illustration on iOS Safari when the app is not running standalone. Detect standalone with `matchMedia('(display-mode: standalone)')` or `navigator.standalone`.
+- **No install prompt and no `beforeinstallprompt`.** The user installs via **Share → Add to Home Screen**. Show a one-time, dismissible hint with an illustration when the app is not running standalone, in iOS Safari and in Chrome, Edge or Firefox on iOS 16.4+ (`isIosInstallCapable` in `src/lib/pwa.ts`); never in in-app browsers. Detect standalone with `matchMedia('(display-mode: standalone)')` or `navigator.standalone`.
 - **Since iOS 26, every site added to the Home Screen opens as a web app by default** ([WebKit: Safari 26.0 features](https://webkit.org/blog/17333/webkit-features-in-safari-26-0/)). Other browsers on iOS can also add to the Home Screen.
 - Web Push works only for Home Screen web apps (iOS 16.4+), and only after a permission request triggered by a user tap ([WebKit: Web Push for web apps on iOS](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)). Manna doesn't need push in v1.
 - Add `<link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">` (iOS still prefers it over manifest icons). Also set `<meta name="theme-color">` and a `viewport` with `viewport-fit=cover`, and handle `env(safe-area-inset-*)`.
@@ -54,8 +54,8 @@ Sources: [MDN BarcodeDetector compatibility](https://developer.mozilla.org/en-US
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#ffffff",
-  "theme_color": "#2f6f4f",
+  "background_color": "#F3F5F2",
+  "theme_color": "#24613F",
   "description": "Scan food barcodes for ingredients, nutrition, allergens and additive risk.",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

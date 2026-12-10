@@ -23,7 +23,7 @@ export default defineConfig({
         scope: "/",
         display: "standalone",
         orientation: "portrait",
-        background_color: "#ffffff",
+        background_color: "#F3F5F2",
         theme_color: "#24613F",
         description: "Scan food barcodes for ingredients, nutrition, allergens and additive risk.",
         lang: "en",

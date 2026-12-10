@@ -2,6 +2,8 @@
 // Uses a fine-grained PAT (GITHUB_TOKEN: this repo only, Contents read/write, no Workflows permission).
 // The token is only ever sent to api.github.com and never logged or returned.
 
+import { secretsContextAllowed } from "./context.mts";
+
 const API = "https://api.github.com";
 const API_VERSION = "2026-03-10";
 const TIMEOUT_MS = 10_000;
@@ -21,7 +23,9 @@ export function githubConfig(): GitHubConfig | null {
   const token = process.env.GITHUB_TOKEN ?? "";
   const full = process.env.GITHUB_REPO ?? "";
   const branch = process.env.GITHUB_BRANCH || "main";
-  if (!token || !REPO_RE.test(full)) return null;
+  if (!secretsContextAllowed()) return null; // never on Deploy Previews / branch deploys, whatever the env scope
+  // Fine-grained PATs only: a classic ghp_ token cannot be limited to one repo or denied Workflows.
+  if (!token.startsWith("github_pat_") || !REPO_RE.test(full)) return null;
   if (!BRANCH_RE.test(branch) || branch.includes("..") || branch.startsWith("/") || branch.endsWith("/")) return null;
   const [owner, repo] = full.split("/");
   return { token, owner, repo, branch };

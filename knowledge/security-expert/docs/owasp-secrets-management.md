@@ -55,6 +55,6 @@ Retrieved: 2026-12-10
 - Kill switch (runbook §9): unset `CONSOLE_PASSWORD_HASH` (console returns 503) and/or revoke
   `GITHUB_TOKEN`, then redeploy.
 - Runbook entry for a leak: revoke at the provider first, then rotate, then purge from logs/history, then record.
-- CI: `npm run check:secrets` greps `dist/` for `sk-ant-`, `github_pat_`, `gh[pousr]_…` and
+- Netlify build command (no GitHub CI yet): `npm run check:secrets` greps `dist/` for `sk-ant-`, `github_pat_`, `gh[pousr]_…` and
   private-key headers (docs/05 §6); Netlify secret
   scanning is a second detector (OWASP: use more than one).

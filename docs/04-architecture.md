@@ -91,15 +91,17 @@ Consequences:
 
 | Name | Used by | Notes |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | recipe, chat, agent-job | Mark as secret in the Netlify UI. Scope it to **Functions** only. |
-| `GITHUB_TOKEN` | approve, chat tools (read), proposals | Fine-grained PAT, one repo, Contents: read and write, **no Workflows** (see [05](05-agent-console.md)). Secret, Functions scope, Production only. |
+| `ANTHROPIC_API_KEY` | recipe, chat | Secret, **Functions** scope, **Production only**. Put a monthly spend limit on its Anthropic workspace: the daily caps count calls, not tokens, so that limit is the only dollar ceiling. |
+| `GITHUB_TOKEN` | approve, chat (read tools and `propose_change` base SHA) | Fine-grained PAT (`github_pat_…`; any other token type is refused in code), one repo, Contents: read and write, **no Workflows**, expiry ≤ 90 days (see [05](05-agent-console.md)). Secret, Functions scope, Production only. |
 | `GITHUB_REPO` | approve, chat, agents | `owner/name`, e.g. `atilus2020-design/Manna-App` |
 | `GITHUB_BRANCH` | approve, chat | Default `main` (or `agent-changes` if PR flow is chosen) |
-| `CONSOLE_PASSWORD_HASH` | console-login, approve (step-up), all console functions (503 if missing) | `scrypt$N$r$p$saltB64$hashB64` (N=2^17, r=8, p=1) from `npm run console:hash`; the plaintext password is never stored. Missing, malformed or weaker parameters → every console endpoint returns 503. Secret, Functions scope. |
-| `CONSOLE_SESSION_SECRET` | all console functions | 32+ random characters; HMAC key for session cookies and CSRF tokens. Sessions are stateless, so rotating it revokes every session at once. Secret, Functions scope. |
+| `CONSOLE_PASSWORD_HASH` | console-login, approve (step-up), all console functions (503 if missing) | `scrypt$N$r$p$saltB64$hashB64` (N=2^17, r=8, p=1) from `npm run console:hash`; the plaintext password is never stored. Missing, malformed or weaker parameters → every console endpoint returns 503. Secret, Functions scope, Production only. |
+| `CONSOLE_SESSION_SECRET` | all console functions | 32+ random characters; HMAC key for session cookies and CSRF tokens. Sessions are stateless, so rotating it revokes every session at once. Secret, Functions scope, Production only. |
 | `CONSOLE_DAILY_CALL_LIMIT` | chat | Max Claude calls per UTC day from the console (every loop step counts), default 200, clamped to [1, 2000]. Not secret. |
 | `OFF_USER_AGENT` | build scripts, any server OFF call | `Manna/1.0 (contact@…)` |
-| `RECIPE_DAILY_LIMIT` | recipe | Max Claude calls (cache misses) per day, default 300. Not secret. |
+| `RECIPE_DAILY_LIMIT` | recipe | Max Claude calls (cache misses) per UTC day, default 300, clamped to [1, 5000]. Not secret. |
+| `RECIPE_OFF_DAILY_LIMIT` | recipe | Max server-side Open Food Facts lookups (cache misses, found or not) per UTC day, default 1000, clamped to [1, 10000]. Stops a script from using our IPs and User-Agent to flood OFF. Not secret. |
+| `CONTEXT` | console, GitHub, recipe/console stores | **Set by Netlify; never set it yourself.** The console and GitHub access are switched off in code unless it is `production` (or `dev` under `netlify dev`), so a secret mis-scoped to "All contexts" still can't enable them on a Deploy Preview. Production uses the site-wide Blobs stores; other contexts use per-deploy stores. |
 
 ## 7. Request flows
 
@@ -108,7 +110,7 @@ Consequences:
 **Healthier recipe.** The client sends `POST /api/recipe {code, allergens}`; it never sends product text. The function:
 1. rate-limits (10/min per IP) and checks the origin;
 2. looks up the Blobs `recipes` key `sha256(promptVersion|model|code|allergens)` (30-day TTL) and returns it on a hit, after re-checking it;
-3. on a miss, fetches the product from OFF itself (with a real User-Agent), atomically reserves one call from the daily limit (fails closed), calls Claude with structured output, sanitises the result, rejects it if it mentions any of the user's allergens, then caches and returns it.
+3. on a miss, reserves one unit of the daily OFF lookup cap (`RECIPE_OFF_DAILY_LIMIT`, fails closed), fetches the product from OFF itself (with a real User-Agent), atomically reserves one call from the daily limit (fails closed), calls Claude with structured output, sanitises the result, rejects it if it mentions any of the user's allergens, then caches and returns it.
 
 Production uses a site-wide store; Deploy Previews use a per-deploy store and should have no Claude key.
 

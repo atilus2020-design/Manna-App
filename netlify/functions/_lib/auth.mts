@@ -12,6 +12,7 @@
 //   plus a site-wide cap of 100 verifications per hour. A locked IP is refused before the site-wide counter is
 //   touched, so locked-out guessing can't burn the global budget. Approve's step-up password uses the same counters.
 
+import { secretsContextAllowed } from "./context.mts";
 import { createHash, createHmac, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import type { Store } from "@netlify/blobs";
 import { isSameOrigin, jsonError } from "./http.mts";
@@ -68,6 +69,7 @@ export function parsePasswordHash(raw: string): PasswordHash | null {
 
 /** Null when the console is not (safely) configured: then every console endpoint answers 503. */
 export function consoleSecrets(): Secrets | null {
+  if (!secretsContextAllowed()) return null; // never on Deploy Previews / branch deploys, whatever the env scope
   const hash = parsePasswordHash(process.env.CONSOLE_PASSWORD_HASH ?? "");
   const secret = process.env.CONSOLE_SESSION_SECRET ?? "";
   if (!hash || secret.length < MIN_SECRET_LENGTH) return null;
