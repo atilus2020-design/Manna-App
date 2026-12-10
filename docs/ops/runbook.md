@@ -15,13 +15,17 @@ Set in Netlify → Site configuration → Environment variables. Never use a `VI
 
 | Name | Secret | Scope | Used by | Notes |
 |---|---|---|---|---|
-| `ANTHROPIC_API_KEY` | **Yes** (mark "Contains secret values") | **Functions** only | `recipe` (later `chat`, `agent-job`) | If unset, `/api/recipe` returns 503 `recipe_unavailable` and the app shows offline swap cards. |
-| `RECIPE_DAILY_LIMIT` | No | Functions | `recipe` | Max Claude calls per UTC day (cache misses only). Default 300. Approximate (see §8). |
-| `OFF_USER_AGENT` | No | Builds (and Functions if a function ever calls OFF) | `scripts/build-risk-table.mjs` | `Manna/1.0 (contact address)`. OFF requires a real User-Agent. |
+| `ANTHROPIC_API_KEY` | **Yes** (mark "Contains secret values") | **Functions** only, **Production deploy context only** | `recipe` (later `chat`, `agent-job`) | If unset, `/api/recipe` returns 503 `recipe_unavailable` and the app shows offline swap cards. |
+| `RECIPE_DAILY_LIMIT` | No | Functions | `recipe` | Max Claude calls per UTC day (cache misses only). Default 300, clamped to [1, 5000]. Atomic (see §8). |
+| `OFF_USER_AGENT` | No | Builds and Functions | `scripts/build-risk-table.mjs`, `recipe` (server-side OFF fetch) | `Manna/1.0 (contact address)`. OFF requires a real User-Agent. |
 
 Console-only variables (`GITHUB_TOKEN`, `GITHUB_REPO`, `GITHUB_BRANCH`, `CONSOLE_PASSWORD_HASH`, `SESSION_SECRET`, `JOB_RUNNER_SECRET`) are added with the Agent Console; see `docs/04-architecture.md` §6.
 
-Deploy Previews get the same Functions-scoped secrets by default. If you want previews to never spend Claude credits, set `ANTHROPIC_API_KEY` only for the **Production** deploy context.
+**Required hardening (security review S1):**
+- `ANTHROPIC_API_KEY` is scoped to the **Production** deploy context only, marked secret, Functions scope. Deploy Previews and branch deploys must not have it, so a PR cannot spend credits or read production data.
+- Site configuration → Environment variables → fork-PR policy for sensitive variables: **Require approval**.
+- Set a monthly spend limit on the Anthropic workspace that owns the key. This is the real hard stop.
+- The function picks its Blobs store from `CONTEXT`: `production` uses the site-wide `recipes` store (strong consistency); any other context uses a deploy-scoped store, so previews never read or write production cache or counters.
 
 ## 3. Rollback
 
@@ -44,9 +48,10 @@ If a key leaked into a commit or log: revoke first, then rotate, then purge hist
 
 - `POST /api/recipe`, synchronous function (60 s limit; the Claude call times out at 45 s with no SDK retries).
 - Netlify rate limit: 10 requests per 60 s per IP and domain → 429 before the function runs.
-- Same-origin only (Origin / `Sec-Fetch-Site`), body ≤ 8 KB.
-- Cache: Blobs store `recipes` (strong consistency), key `r/<sha256(category|sorted allergens)>`. Daily counter: `_usage/YYYY-MM-DD`.
-- Status codes: 200, 400, 403, 405, 413, 415, 429, 502 (`recipe_refused`, `recipe_truncated`, `recipe_failed`), 503 (`recipe_unavailable`). On any non-200 the client shows the static swap cards from `src/data/swap-cards.json`.
+- Same-origin only (Origin / `Sec-Fetch-Site`), body ≤ 8 KB. Request is `{ code, allergens }`; the server fetches the product from OFF (8 s timeout) and never trusts client product text. Unknown `/api/*` paths return JSON 404 (`public/api-404.json`).
+- Output is capped and checked against allergen keyword lists before caching or returning; a match returns 502 `recipe_failed` and is not cached. Bump `PROMPT_VERSION` in `recipe.mts` to invalidate all cached recipes.
+- Cache: Blobs store `recipes` (strong consistency), key `r/<sha256(PROMPT_VERSION|MODEL|code|sorted allergens)>`, entries older than 30 days count as a miss. Daily counter: `_usage/YYYY-MM-DD`.
+- Status codes: 200, 400, 403, 404 (`product_not_found`), 405, 413, 415, 429, 502 (`recipe_refused`, `recipe_truncated`, `recipe_failed`), 503 (`recipe_unavailable`). On any non-200 the client shows the static swap cards from `src/data/swap-cards.json`.
 - Logs never contain the request body, the recipe or the key: only short status lines.
 
 ## 6. Incident: OFF ban or 503 storm
@@ -70,7 +75,8 @@ netlify blobs:delete recipes r/<hash>
 
 ## 8. Known limits
 
-- The daily ceiling uses a Blobs read-then-write counter. Blobs is last-write-wins with no atomic increment, so concurrent misses can overshoot slightly. The real hard stop is the spend limit on the Anthropic workspace; keep one set.
+- The daily ceiling reserves a call with Blobs conditional writes (`onlyIfNew` / `onlyIfMatch` on the etag, up to 5 retries) before each Claude call and fails closed: contention or a Blobs error returns 503 `recipe_unavailable`. Keep the Anthropic workspace spend limit set as well.
+- The allergen keyword check is a safety net with accepted false positives (for example "peanut butter" trips milk), not a guarantee.
 - Netlify rate limits are per edge node and approximate.
 
 ## 9. Test the recipe function locally
@@ -92,7 +98,7 @@ Call it with an Origin header that matches the dev server, or the same-origin ch
 curl -i http://localhost:8888/api/recipe \
   -H 'content-type: application/json' \
   -H 'origin: http://localhost:8888' \
-  -d '{"productName":"Choco cereal","category":"en:breakfast-cereals","nutrientLevels":{"sugars":"high"},"allergens":["milk"]}'
+  -d '{"code":"3017620422003","allergens":["milk"]}'
 ```
 
 `netlify dev` emulates Blobs locally (data under `.netlify/`), so the second identical call should return `"cached": true`. Unit tests mock Claude and Blobs: `npx vitest run tests/recipe-fn.test.ts`.

@@ -102,3 +102,15 @@ export function cleanString(v: unknown, max: number): string | undefined {
   if (!s) return undefined;
   return s.length > max ? s.slice(0, max) : s;
 }
+
+/**
+ * Sanitises an untrusted single-line value for inclusion in a prompt: strips `<`, `>` and all control
+ * characters (including \n \r \t), trims, truncates to `max`. Returns undefined when empty or not a string.
+ */
+export function promptSafe(v: unknown, max: number): string | undefined {
+  if (typeof v !== "string") return undefined;
+  // eslint-disable-next-line no-control-regex
+  const s = v.replace(/[<>\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim();
+  if (!s) return undefined;
+  return s.length > max ? s.slice(0, max) : s;
+}

@@ -18,10 +18,12 @@
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' https://images.openfoodfacts.org https://static.openfoodfacts.org data: blob:; connect-src 'self' https://world.openfoodfacts.org https://world.openfoodfacts.net; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' https://images.openfoodfacts.org https://static.openfoodfacts.org data: blob:; connect-src 'self' https://world.openfoodfacts.org https://images.openfoodfacts.org https://static.openfoodfacts.org; worker-src 'self'; manifest-src 'self'; media-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
     X-Content-Type-Options = "nosniff"
+    Strict-Transport-Security = "max-age=63072000; includeSubDomains"
+    Cross-Origin-Opener-Policy = "same-origin"
 
 # The service worker must always be revalidated so updates roll out.
 [[headers]]
@@ -42,6 +44,12 @@
     Cache-Control = "public, max-age=31536000, immutable"
 
 # ---------------------------------------------------------------------------
+# Unknown /api/* paths return JSON 404 instead of the SPA shell.
+[[redirects]]
+  from   = "/api/*"
+  to     = "/api-404.json"
+  status = 404
+
 # SPA fallback. Functions declare their own /api/* paths via `config.path`,
 # which take precedence over redirects; existing static files are served first
 # because force defaults to false.

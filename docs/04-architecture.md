@@ -115,10 +115,12 @@ Consequences:
 
 **Scan (no server involved).** Camera → `BarcodeDetector`/zxing → `offClient.getProduct(code)`. That checks IndexedDB, then the token bucket, then `fetch` to OFF → `scoring.ts` computes the allergy verdict, nutrition and risk → render. Calling from the browser spreads load across users' IPs, which matches OFF's per-user rate limits.
 
-**Healthier recipe.** The client sends `POST /api/recipe {category, ingredients, levels, allergens}`. The function:
-1. rate-limits (for example 10/min per IP);
-2. looks up the Blobs `recipes` key `sha256(category|allergens)` and returns it on a hit;
-3. on a miss, calls Claude with structured output, stores the result, and returns it.
+**Healthier recipe.** The client sends `POST /api/recipe {code, allergens}`; it never sends product text. The function:
+1. rate-limits (10/min per IP) and checks the origin;
+2. looks up the Blobs `recipes` key `sha256(promptVersion|model|code|allergens)` (30-day TTL) and returns it on a hit, after re-checking it;
+3. on a miss, fetches the product from OFF itself (with a real User-Agent), atomically reserves one call from the daily limit (fails closed), calls Claude with structured output, sanitises the result, rejects it if it mentions any of the user's allergens, then caches and returns it.
+
+Production uses a site-wide store; Deploy Previews use a per-deploy store and should have no Claude key.
 
 **Agent Console.** See [05](05-agent-console.md).
 
