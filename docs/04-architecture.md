@@ -15,7 +15,7 @@
 | UI | **Preact** (or plain web components) | About 4 KB, so the app loads quickly on mid-range phones |
 | PWA | `vite-plugin-pwa` (Workbox) | Manifest plus a generated service worker |
 | Barcode | Native `BarcodeDetector`, else the `barcode-detector` (zxing-wasm) ponyfill | Covers iOS (see [03](03-pwa-installability.md)) |
-| Local data | IndexedDB via `idb-keyval` | Product cache, history, compare list, preferences |
+| Local data | **IndexedDB** via `idb-keyval` (`src/lib/cache.ts`, database `manna-off-cache`) for the OFF cache only: products, "not found" answers, alternatives searches. **`localStorage`** (`src/lib/store.ts`, keys `manna.*.v1`, in-memory fallback in private mode) for the allergy profile, diet, history (max 60), compare list (max 4) and UI flags | Cache is rebuildable; user state is small and synchronous. Nothing leaves the device. |
 | Functions | Netlify Functions (TypeScript, `.mts`, modern `Request`/`Response` API) | Same repo, same deploy, deploy previews |
 | Server state | **Netlify Blobs** (`@netlify/blobs`) | Agent job state, recipe cache, rate-limit counters |
 | LLM | Claude Messages API via `@anthropic-ai/sdk`, called **only** from functions | Key stays on the server |
@@ -50,37 +50,24 @@
 └─ netlify.toml
 ```
 
-## 4. `netlify.toml` (starting point)
+## 4. `netlify.toml`
 
-```toml
-[build]
-  command   = "node scripts/build-risk-table.mjs && node scripts/build-agents-index.mjs && npm run build && npm run check:secrets"
-  publish   = "dist"
-  functions = "netlify/functions"
+**The repo's `/netlify.toml` is canonical.** This section summarises it; if the two ever differ, the file wins and this section must be updated (owner: `netlify-engineer`, header changes reviewed by `security-expert`).
 
-[functions]
-  node_bundler   = "esbuild"
-  # agents.json is imported by the console functions, so esbuild inlines it; no included_files needed.
+What it contains (as of 2026-12-10):
+- `[build]`: `command = "node scripts/build-risk-table.mjs && node scripts/build-agents-index.mjs && npm run build && npm run check:secrets"`, `publish = "dist"`, `functions = "netlify/functions"`; `NODE_VERSION = "22"`.
+- `[functions]`: `node_bundler = "esbuild"`. `agents.json` is imported by the console functions, so esbuild inlines it; no `included_files` needed.
+- `[[headers]]` for `/*`: CSP (below), `Referrer-Policy`, `Permissions-Policy`, `X-Content-Type-Options`, `Strict-Transport-Security`, `Cross-Origin-Opener-Policy`. Further blocks: `/sw.js` and `/manifest.webmanifest` `no-cache`; `/assets/*` immutable; `/console` and `/console/*` `noindex, nofollow` + `no-store`.
+- `[[redirects]]`: `/api/*` → `/api-404.json` (404), then `/*` → `/index.html` (200, last). Functions claim their own `/api/...` paths with `config.path`; that this takes precedence over the 404 rule is still to be confirmed on a Deploy Preview.
 
-[[headers]]
-  for = "/*"
-  [headers.values]
-    Content-Security-Policy = "default-src 'self'; img-src 'self' https://images.openfoodfacts.org https://static.openfoodfacts.org data: blob:; connect-src 'self' https://world.openfoodfacts.org https://world.openfoodfacts.net; media-src 'self' blob:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"
-    Referrer-Policy = "strict-origin-when-cross-origin"
-    Permissions-Policy = "camera=(self), microphone=(), geolocation=()"
-    X-Content-Type-Options = "nosniff"
+The current Content-Security-Policy, quoted exactly from `netlify.toml`:
 
-[[headers]]
-  for = "/sw.js"
-  [headers.values]
-    Cache-Control = "no-cache"
-
-[[headers]]
-  for = "/console/*"
-  [headers.values]
-    X-Robots-Tag = "noindex"
-    Cache-Control = "no-store"
 ```
+default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' https://images.openfoodfacts.org https://static.openfoodfacts.org data: blob:; connect-src 'self' https://world.openfoodfacts.org https://images.openfoodfacts.org https://static.openfoodfacts.org; worker-src 'self'; manifest-src 'self'; media-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+```
+
+- `connect-src` lists only `'self'` and the OFF production hosts. This is what stops the browser from calling Claude or GitHub directly (ADR [0001](adr/0001-off-in-browser-secrets-in-functions.md)).
+- **The OFF staging host `world.openfoodfacts.net` is not in the CSP**, so staging (docs/01 §4.7) works only under `vite dev`, which doesn't apply Netlify headers. Deploy Previews and production can reach only the production OFF host.
 
 ## 5. Netlify facts that shape the design (verified in Netlify docs, Dec 2026)
 

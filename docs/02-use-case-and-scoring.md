@@ -12,7 +12,7 @@
 | Anyone above | "What should I buy instead?" | **Alternatives**, or a **healthier homemade recipe** when no alternative exists |
 
 Product rules:
-- No sign-up, no account. Preferences (allergens, diet) stay in `localStorage`/IndexedDB on the device.
+- No sign-up, no account. Preferences (allergens, diet), history and the compare list stay in `localStorage` on the device (`src/lib/store.ts`, in-memory fallback in private mode). Cached Open Food Facts answers are in IndexedDB (`src/lib/cache.ts`). See [04](04-architecture.md) §2.
 - Works one-handed and fast. Re-scans and saved products work offline.
 - **Never claim certainty.** The data is crowd-sourced. Every verdict screen carries "Always check the package label" and an OFF attribution link.
 
@@ -94,9 +94,9 @@ The weights are a product decision, not science. Keep them in one config file so
    - rank by Manna score, then by popularity (`unique_scans_n`).
    Cache results per category in IndexedDB for 7 days; search is limited to 10/min.
 2. **If no alternative qualifies**, show **"Make a healthier version at home"**.
-   - The client calls `POST /api/recipe`, a Netlify Function that calls Claude (the key stays on the server). It sends the product name, category, ingredient list, nutrient levels and the user's allergens.
+   - The client calls `POST /api/recipe {code, allergens}`, a Netlify Function that calls Claude (the key stays on the server). **The client never sends product text.** The function fetches the product from Open Food Facts itself (with a real User-Agent), so nothing client-supplied reaches the prompt.
    - Claude returns structured JSON (`output_config.format` JSON schema): ingredients, steps, the swaps made and why (for example "nitrite-free: use fresh herbs + lemon"), and allergen notes.
-   - Cache the recipe in **Netlify Blobs**, keyed by `category + allergen-profile hash`, so repeat requests cost nothing. Rate-limit the function per IP.
+   - The recipe is cached in **Netlify Blobs** (store `recipes`) under `r/<sha256(PROMPT_VERSION|MODEL|code|sorted allergens)>`, 30-day TTL, so repeat requests cost nothing. The function is rate-limited per IP and has a daily call cap. Details: [04](04-architecture.md) §7, `docs/ops/runbook.md` §5, ADR [0002](adr/0002-recipe-function-server-side-off-fetch.md).
    - A fully offline fallback uses rule-based swap cards from a static JSON (sugar to fruit purée, refined flour to whole grain, cured meat to fresh roast, and so on).
 
 ## 7. Sources

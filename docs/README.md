@@ -23,7 +23,18 @@ These documents are the shared context for the team of expert agents that will b
 2. **Risk levels come from cited data, not opinion.** They are derived from EFSA overexposure fields in the OFF additives taxonomy, plus a small curated list of EU- or FDA-banned substances where every entry carries a citation. Unknown is shown as unknown, never as safe.
 3. **Stay a PWA for v1.** A WASM barcode decoder covers iOS. Capacitor only if App Store presence, native scanning quality, or iOS-wide push becomes a requirement.
 4. **Secrets only in Netlify Functions.** Claude and GitHub are called only server-side. Agents can only *propose* changes, and a human Approve is the only path to a commit.
-5. **Long agent work uses background functions** (15 min) with state in Netlify Blobs (strong consistency) and UI polling. Chat uses streaming functions (60 s).
+5. **Chat uses streaming functions (60 s per request)** with a `continue` marker for multi-step turns. Background functions (15 min) with state in Netlify Blobs and UI polling are the **designed but deferred** path for long agent jobs; they are not built yet (see [05](05-agent-console.md) §5 and §7).
+
+## Architecture decision records
+
+Decisions are recorded in [`adr/`](adr/) (Nygard format plus an Alternatives section; numbers are never reused; a reversed decision is marked superseded). Owner: `software-architect`.
+
+| ADR | Title | Status |
+|---|---|---|
+| [0001](adr/0001-off-in-browser-secrets-in-functions.md) | Call Open Food Facts from the browser; Claude and GitHub only from Netlify Functions | Accepted (OFF CORS check still unverified) |
+| [0002](adr/0002-recipe-function-server-side-off-fetch.md) | Recipe function fetches the product from OFF server-side; client sends only `{code, allergens}` | Accepted |
+| [0003](adr/0003-console-same-origin-direct-to-main.md) | Agent Console on the same origin, approved commits go straight to `main` (residual risk B1) | Accepted, with PR-mode triggers |
+| [0004](adr/0004-two-layer-off-cache.md) | Two-layer OFF cache: service worker plus IndexedDB | Accepted |
 
 ## The agent team
 
