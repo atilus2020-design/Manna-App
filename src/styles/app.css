@@ -1,0 +1,36 @@
+/* Component CSS that base.css does not cover. Tokens only; no raw colours. */
+.banner-top {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  padding: var(--safe-top) var(--gutter) 0;
+  max-width: var(--content-max);
+  margin-inline: auto;
+}
+.banner-top:empty { display: none; }
+.banner-dock {
+  position: fixed;
+  z-index: 55;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--tabbar-height) + var(--space-3) * 2 + var(--safe-bottom));
+  width: min(calc(100% - 2 * var(--space-3)), 28rem);
+}
+.banner-dock:empty { display: none; }
+.banner .btn { min-height: var(--touch-min); }
+.banner-dock .banner { flex-wrap: wrap; }
+.state .btn, .state .field, .state form { width: 100%; }
+.state form { text-align: start; }
+.scanner .btn-glass { z-index: 2; }
+.list-row.card { box-shadow: var(--shadow-sm); }
+button.list-row { background: transparent; border: 0; font: inherit; cursor: pointer; }
+.list-plain { list-style: none; padding: 0; }
+.verdict-title { margin: 0; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.table-scroll .table td, .table-scroll .table th { overflow-wrap: anywhere; }
+.chip[aria-pressed="true"] { background: var(--color-accent); color: var(--color-on-accent); }
+details.card > summary { min-height: var(--touch-min); }
+/* base.css defines .stack-sm / .stack-lg as gap modifiers only; allow them standalone. */
+.stack-sm, .stack-lg { display: flex; flex-direction: column; gap: var(--stack-gap); }
+.row-nowrap { display: flex; align-items: center; gap: var(--space-2); }
+.toolbar .btn { white-space: nowrap; }

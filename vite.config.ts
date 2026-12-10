@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import preact from "@preact/preset-vite";
+import pkg from "./package.json" with { type: "json" };
 import { VitePWA } from "vite-plugin-pwa";
 
 // PWA config owned by mobile-pwa-expert. Source of truth: docs/03-pwa-installability.md §4–§5.
@@ -7,6 +8,7 @@ const OFF_API_HOST = /^https:\/\/world\.openfoodfacts\.(?:org|net)$/;
 const OFF_IMAGE_HOST = /^https:\/\/(?:images|static)\.openfoodfacts\.org$/;
 
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     preact(),
     VitePWA({
