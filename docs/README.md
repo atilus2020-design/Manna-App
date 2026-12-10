@@ -1,0 +1,43 @@
+# Manna — research and design docs
+
+**Manna** is an installable, mobile-first web app (PWA) deployed on Netlify. You scan a food barcode and see its ingredients, nutrition, allergens, and **additive / chemical risk** graded *low → moderate → high → extremely high*. It then suggests **healthier alternatives** or, if none exist, a **healthier homemade version**. There is no sign-up. Product data comes from the free [Open Food Facts](https://world.openfoodfacts.org) API, called straight from the browser and politely cached.
+
+The app also contains an **Agent Console**: an admin-only page to chat with the project's Claude agents (`.claude/agents/`) and approve the code changes they propose. Approved changes are committed to GitHub, and Netlify redeploys.
+
+These documents are the shared context for the team of expert agents that will build the app.
+
+## Index
+
+| # | Document | Covers |
+|---|---|---|
+| 01 | [Open Food Facts API](01-open-food-facts-api.md) | Endpoints (v3 product, v2 search, additives taxonomy), verified response shape, **rate limits (15/min product, 10/min search)**, caching and politeness design, licence, open CORS check |
+| 02 | [Use case and scoring](02-use-case-and-scoring.md) | Personas, **allergy checker** rules, **nutrition compare**, **chemical-risk levels** from EFSA data in the OFF taxonomy, the Manna score, alternatives and healthier-recipe fallback, sources. Also explains the "beach day" item in the brief. |
+| 03 | [PWA installability](03-pwa-installability.md) | Android/Chrome install criteria, iPhone (Add to Home Screen, iOS 26 behaviour), **no `BarcodeDetector` on iOS, so use a WASM fallback**, manifest, service-worker caching, **when to use Capacitor** |
+| 04 | [Architecture](04-architecture.md) | Static Vite site + Netlify Functions, repo layout, `netlify.toml`, **Netlify limits (60 s sync / streaming, 15 min background, Blobs consistency)**, env vars, request flows, deploys |
+| 05 | [Agent Console](05-agent-console.md) | Agent file format and model mapping, chat via a streaming function, tools, **propose → Approve → atomic GitHub commit → redeploy**, long jobs (background functions + Blobs + self-chaining), **security checklist** (password gate, fine-grained PAT on one repo, path allow-list, no secrets in the browser, rate limits, prompt injection) |
+| 06 | [Testing and accessibility](06-testing-and-accessibility.md) | Test pyramid (Vitest, Playwright, axe, Lighthouse CI), must-pass scenarios, WCAG 2.2 AA requirements, CI pipeline |
+
+## Key decisions (summary)
+
+1. **Browser calls OFF directly.** OFF rate limits are per IP, so client-side calls keep each user within their own quota. The client uses an IndexedDB cache, a service-worker cache, a token bucket (10/min product, 6/min search), and backoff on 429/503.
+2. **Risk levels come from cited data, not opinion.** They are derived from EFSA overexposure fields in the OFF additives taxonomy, plus a small curated list of EU- or FDA-banned substances where every entry carries a citation. Unknown is shown as unknown, never as safe.
+3. **Stay a PWA for v1.** A WASM barcode decoder covers iOS. Capacitor only if App Store presence, native scanning quality, or iOS-wide push becomes a requirement.
+4. **Secrets only in Netlify Functions.** Claude and GitHub are called only server-side. Agents can only *propose* changes, and a human Approve is the only path to a commit.
+5. **Long agent work uses background functions** (15 min) with state in Netlify Blobs (strong consistency) and UI polling. Chat uses streaming functions (60 s).
+
+## Verification status and caveats
+
+- **Verified live (Dec 10 2026):**
+  - an OFF v3 product response for barcode `3017624010701`;
+  - OFF additives taxonomy fields (`efsa_evaluation_overexposure_risk` etc.);
+  - the OFF docs intro page (rate limits, User-Agent, staging);
+  - Netlify docs (Functions API, Background Functions, Blobs, configuration defaults);
+  - web.dev install criteria;
+  - MDN and caniuse for `BarcodeDetector`;
+  - GitHub fine-grained PAT permission tables.
+- **Still to verify when building:**
+  - OFF CORS headers from a real browser (the research environment's network proxy blocked direct requests to OFF; pages were read through a fetch service);
+  - the regulatory facts in doc 02 (E171 EU ban, Red No. 3 FDA revocation, IARC aspartame 2023) against the primary documents;
+  - Netlify plan-dependent features (site password protection, secret env-var scoping).
+- The "beach day" scoring item in the brief does not apply to a food app; see the note at the top of [02](02-use-case-and-scoring.md).
+- The data is crowd-sourced and the app is **not medical advice**. Every screen with a verdict must say so and link to Open Food Facts (ODbL attribution).
