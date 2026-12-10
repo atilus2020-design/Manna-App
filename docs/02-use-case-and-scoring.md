@@ -1,6 +1,6 @@
 # 02 — Use case and scoring model
 
-> **A note on "beach day".** The brief asked how to score a "beach day" from the API fields. That phrase looks left over from a weather-app template: the Open Food Facts API has no weather, UV or tide fields, so it cannot be scored here. This document answers what was meant for Manna: **how to turn OFF fields into the scores the app shows** (allergen match, nutrition, chemical risk, and an overall "Manna score"), with sources. If a beach or weather feature really is wanted, it needs a weather API and its own research document.
+> **Scope:** Manna is strictly a food app. Scoring here is about food products only.
 
 ## 1. Who it is for and what they do
 

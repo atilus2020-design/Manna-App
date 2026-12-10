@@ -11,7 +11,7 @@ These documents are the shared context for the team of expert agents that will b
 | # | Document | Covers |
 |---|---|---|
 | 01 | [Open Food Facts API](01-open-food-facts-api.md) | Endpoints (v3 product, v2 search, additives taxonomy), verified response shape, **rate limits (15/min product, 10/min search)**, caching and politeness design, licence, open CORS check |
-| 02 | [Use case and scoring](02-use-case-and-scoring.md) | Personas, **allergy checker** rules, **nutrition compare**, **chemical-risk levels** from EFSA data in the OFF taxonomy, the Manna score, alternatives and healthier-recipe fallback, sources. Also explains the "beach day" item in the brief. |
+| 02 | [Use case and scoring](02-use-case-and-scoring.md) | Personas, **allergy checker** rules, **nutrition compare**, **chemical-risk levels** from EFSA data in the OFF taxonomy, the Manna score, alternatives and healthier-recipe fallback, sources. |
 | 03 | [PWA installability](03-pwa-installability.md) | Android/Chrome install criteria, iPhone (Add to Home Screen, iOS 26 behaviour), **no `BarcodeDetector` on iOS, so use a WASM fallback**, manifest, service-worker caching, **when to use Capacitor** |
 | 04 | [Architecture](04-architecture.md) | Static Vite site + Netlify Functions, repo layout, `netlify.toml`, **Netlify limits (60 s sync / streaming, 15 min background, Blobs consistency)**, env vars, request flows, deploys |
 | 05 | [Agent Console](05-agent-console.md) | Agent file format and model mapping, chat via a streaming function, tools, **propose → Approve → atomic GitHub commit → redeploy**, long jobs (background functions + Blobs + self-chaining), **security checklist** (password gate, fine-grained PAT on one repo, path allow-list, no secrets in the browser, rate limits, prompt injection) |
@@ -39,5 +39,4 @@ These documents are the shared context for the team of expert agents that will b
   - OFF CORS headers from a real browser (the research environment's network proxy blocked direct requests to OFF; pages were read through a fetch service);
   - the regulatory facts in doc 02 (E171 EU ban, Red No. 3 FDA revocation, IARC aspartame 2023) against the primary documents;
   - Netlify plan-dependent features (site password protection, secret env-var scoping).
-- The "beach day" scoring item in the brief does not apply to a food app; see the note at the top of [02](02-use-case-and-scoring.md).
 - The data is crowd-sourced and the app is **not medical advice**. Every screen with a verdict must say so and link to Open Food Facts (ODbL attribution).

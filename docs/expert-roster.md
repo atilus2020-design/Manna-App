@@ -4,7 +4,7 @@
 
 Each agent below is defined in [`.claude/agents/`](../.claude/agents/). The files use Claude Code sub-agent frontmatter (`name`, `description`, `model`, `tools`), plus our own `personality` key, which the Agent Console displays (see [05 — Agent Console](05-agent-console.md)).
 
-> **Note on "API integration expert for Open-Meteo".** Open-Meteo is a weather API, and Manna is a food app that uses **Open Food Facts** (see [01](01-open-food-facts-api.md)). Like the "beach day" item in the first brief, this looks carried over from a weather template. The required role is kept as `api-integration-expert`, focused on Open Food Facts. If a weather feature is ever added, the same agent owns Open-Meteo too.
+> **Scope:** Manna is strictly a food app. Its only external data API is **Open Food Facts** (see [01](01-open-food-facts-api.md)).
 
 ## 1. The team
 
