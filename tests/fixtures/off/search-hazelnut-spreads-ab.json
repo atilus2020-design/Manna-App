@@ -1,0 +1,82 @@
+{
+  "count": 46,
+  "page": 1,
+  "page_count": 5,
+  "page_size": 5,
+  "products": [
+    {
+      "additives_tags": [
+        "en:e322",
+        "en:e322i"
+      ],
+      "allergens_tags": [
+        "en:milk",
+        "en:nuts"
+      ],
+      "brands": "Lucien Georgelin",
+      "code": "3330720237330",
+      "image_front_small_url": "https://images.openfoodfacts.org/images/products/333/072/023/7330/front_en.77.200.jpg",
+      "nova_group": 4,
+      "nutriscore_grade": "a",
+      "product_name": "Hazelnut Cocoa Spread",
+      "unique_scans_n": 68
+    },
+    {
+      "additives_tags": [
+        "en:e322",
+        "en:e322i"
+      ],
+      "allergens_tags": [
+        "en:milk",
+        "en:nuts"
+      ],
+      "brands": "Lucien Georgelin",
+      "code": "3330720238610",
+      "image_front_small_url": "https://images.openfoodfacts.org/images/products/333/072/023/8610/front_en.10.200.jpg",
+      "nova_group": 4,
+      "nutriscore_grade": "a",
+      "product_name": "Pâte à tartiner 20% de noisettes et cacao",
+      "unique_scans_n": 304
+    },
+    {
+      "additives_tags": [],
+      "allergens_tags": [
+        "en:nuts"
+      ],
+      "brands": "Yacon et co",
+      "code": "3770019857229",
+      "image_front_small_url": "https://images.openfoodfacts.org/images/products/377/001/985/7229/front_en.19.200.jpg",
+      "nova_group": 1,
+      "nutriscore_grade": "a",
+      "product_name": "Pâte à tartiner praliné noisette",
+      "unique_scans_n": 21
+    },
+    {
+      "additives_tags": [],
+      "allergens_tags": [
+        "en:nuts"
+      ],
+      "brands": "Nutripure",
+      "code": "3760322501049",
+      "image_front_small_url": "https://images.openfoodfacts.org/images/products/376/032/250/1049/front_fr.18.200.jpg",
+      "nova_group": 3,
+      "nutriscore_grade": "b",
+      "product_name": "Pure Pâte à Tartiner",
+      "unique_scans_n": 25
+    },
+    {
+      "additives_tags": [],
+      "allergens_tags": [
+        "en:nuts"
+      ],
+      "brands": "Damiano",
+      "code": "8002352200451",
+      "image_front_small_url": "https://images.openfoodfacts.org/images/products/800/235/220/0451/front_it.28.200.jpg",
+      "nova_group": 2,
+      "nutriscore_grade": "b",
+      "product_name": "Chocobella",
+      "unique_scans_n": 12
+    }
+  ],
+  "skip": 0
+}

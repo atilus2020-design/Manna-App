@@ -55,6 +55,7 @@ Verified response (Nutella, barcode `3017624010701`, trimmed):
 ```
 
 Handle these cases:
+- **Not found comes back as HTTP 404** with a JSON body: `status: "failure"`, `result.id: "product_not_found"`. It is verified, and the client maps it to `not_found` (not an error). OFF may also return fields you didn't request; the client drops them. `ingredients_text` and some tags can be in any language.
 - `status` other than `success`, or `result.id` other than `product_found`: show the "Product not found" screen. That screen offers manual entry or a link to add the product on OFF.
 - Fields can be **missing or empty** even on a found product. Note that `nova_group` was absent for Nutella. Every scorer must treat "unknown" as its own state and never treat it as zero risk.
 
@@ -96,7 +97,7 @@ Going over the limits can get the IP **banned**. Calls made from the user's own 
    - Fresh for 7 days, then revalidate in the background (stale-while-revalidate).
    - Cache "not found" answers too, for 24 hours, so a repeated scan of an unknown barcode costs nothing.
    - The service worker runtime-caches `world.openfoodfacts.org/api/v3/product/*` with StaleWhileRevalidate as a second layer, and serves offline re-scans.
-2. **Client-side token bucket.** A small `rateLimiter` module: product calls at most 10/min (a safety margin under 15), search calls at most 6/min (under 10). Requests over budget wait in a queue, and the UI shows "Waiting a moment to be polite to Open Food Facts…".
+2. **Client-side token bucket.** A small `rateLimiter` module: product calls at most 10/min with a burst of 3 (worst rolling minute 13, under 15), search calls at most 6/min with a burst of 2 (worst 8, under 10). Requests over budget wait in a queue, and the UI shows "Waiting a moment to be polite to Open Food Facts…".
 3. **Debounce the scanner.** The same barcode decoded several frames in a row is one lookup. Ignore repeats within 3 s.
 4. **Backoff.** On 429 or 5xx (especially 503), retry with exponential backoff plus jitter, at most 3 tries. Never retry other 4xx errors.
 5. **Identify the app.** OFF asks for `User-Agent: AppName/Version (contact)`. **Browsers do not let page scripts set `User-Agent`**, so in the browser we cannot comply exactly. Mitigations:

@@ -1,0 +1,62 @@
+{
+  "count": 4955,
+  "page": 1,
+  "page_count": 5,
+  "page_size": 5,
+  "products": [
+    {
+      "additives_tags": [
+        "en:e250",
+        "en:e301"
+      ],
+      "brands": "Fleury Michon",
+      "code": "3095758049019",
+      "product_name": "Le Torchon - Cuit à l'Etouffée  - 25% de sel*",
+      "unique_scans_n": 197
+    },
+    {
+      "additives_tags": [
+        "en:e250",
+        "en:e316"
+      ],
+      "brands": "Herta, Herta, Le Bon Paris",
+      "code": "3154230809302",
+      "product_name": "Jambon à l'Étouffée LE BON PARIS",
+      "unique_scans_n": 169
+    },
+    {
+      "additives_tags": [
+        "en:e250",
+        "en:e300",
+        "en:e301",
+        "en:e326",
+        "en:e450"
+      ],
+      "brands": "Fleury Michon",
+      "code": "3095758914010",
+      "product_name": "Allumettes de Jambon",
+      "unique_scans_n": 48
+    },
+    {
+      "additives_tags": [
+        "en:e250",
+        "en:e316"
+      ],
+      "brands": "Herta, Herta, Le Bon Paris",
+      "code": "3154230809517",
+      "product_name": "HERTA LE BON PARIS Jambon sel réduit x4 - 140g",
+      "unique_scans_n": 139
+    },
+    {
+      "additives_tags": [
+        "en:e250",
+        "en:e316"
+      ],
+      "brands": "Herta, Herta, Le Bon Paris",
+      "code": "3154230809357",
+      "product_name": "HERTA LE BON PARIS Jambon à l'étouffée x6 -255g",
+      "unique_scans_n": 119
+    }
+  ],
+  "skip": 0
+}
