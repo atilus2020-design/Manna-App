@@ -22,6 +22,8 @@ function Lazy<P extends object>({ load, ...props }: { load: () => Promise<Compon
   return C ? <C {...(props as P)} /> : <p role="status" class="text-secondary">{TEXT.compare.loading}</p>;
 }
 const loadCompare = () => import("./features/compare/CompareView").then((m) => m.CompareView as ComponentType<{}>);
+// Admin-only Agent Console (docs/05): its own lazy chunk, excluded from SW precache, no tab bar.
+const loadConsole = () => import("./console/ConsoleApp").then((m) => m.ConsoleApp as ComponentType<{}>);
 const loadRecipe = () => import("./features/alternatives/RecipeView").then((m) => m.RecipeView as ComponentType<{ code: string }>);
 
 export function App() {
@@ -29,6 +31,14 @@ export function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [path]);
+
+  if (route.name === "console") {
+    return (
+      <main id="main" class="app-main console-main">
+        <Lazy load={loadConsole} />
+      </main>
+    );
+  }
 
   let view: preact.ComponentChildren;
   let tab: keyof typeof TAB_PATH | null = null;

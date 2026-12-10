@@ -1,0 +1,164 @@
+/* Agent Console styles (lazy chunk). Uses Sable's tokens only, so light/dark and contrast follow tokens.css. */
+
+.console-main {
+  max-width: 56rem;
+}
+
+.console-login {
+  max-width: 26rem;
+  margin-inline: auto;
+}
+
+.console-agent {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  width: 100%;
+  text-align: start;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+.console-agent:hover {
+  border-color: var(--color-border-strong);
+}
+.console-agent:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.console-agent-name {
+  font-size: var(--text-md);
+}
+.console-personality {
+  font-style: italic;
+}
+
+.console-model {
+  background: var(--color-accent-tint);
+  color: var(--color-on-accent-tint);
+}
+
+.console-status {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+.console-status-committed {
+  background: var(--verdict-none-listed-bg);
+  color: var(--verdict-none-listed-fg);
+}
+.console-status-conflict,
+.console-status-invalid {
+  background: var(--verdict-contains-bg);
+  color: var(--verdict-contains-fg);
+}
+.console-status-proposed,
+.console-status-committing {
+  background: var(--verdict-may-contain-bg);
+  color: var(--verdict-may-contain-fg);
+}
+
+.console-transcript {
+  gap: var(--space-3);
+}
+.console-msg {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+}
+.console-msg-user {
+  background: var(--color-accent-tint);
+  color: var(--color-on-accent-tint);
+  margin-inline-start: var(--space-6);
+}
+.console-msg-assistant {
+  background: var(--color-surface);
+  color: var(--color-text);
+  margin-inline-end: var(--space-4);
+}
+.console-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.console-activity li::before {
+  content: "· ";
+}
+.console-status-line:empty {
+  display: none;
+}
+.console-input {
+  min-height: 6rem;
+  resize: vertical;
+  font: inherit;
+}
+
+.console-proposal {
+  background: var(--color-surface);
+}
+.console-rationale p {
+  white-space: pre-wrap;
+}
+.console-path {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.console-file summary {
+  cursor: pointer;
+  min-height: var(--touch-min);
+  display: list-item;
+  padding-block: var(--space-2);
+}
+.console-diff {
+  margin: 0;
+  max-height: 28rem;
+  overflow: auto;
+  padding: var(--space-2) 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+.console-diff:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.diff-line,
+.diff-hunk {
+  display: block;
+  padding-inline: var(--space-3);
+  white-space: pre;
+}
+.diff-hunk {
+  color: var(--color-text-secondary);
+  background: var(--color-surface-2);
+}
+.diff-add {
+  background: var(--verdict-none-listed-bg);
+  color: var(--verdict-none-listed-fg);
+}
+.diff-del {
+  background: var(--verdict-contains-bg);
+  color: var(--verdict-contains-fg);
+}
+.diff-risk {
+  background: var(--verdict-may-contain-bg);
+  color: var(--verdict-may-contain-fg);
+  font-weight: var(--weight-semibold);
+  box-shadow: inset 4px 0 0 var(--verdict-may-contain-fg);
+}
+.diff-flag {
+  font-weight: var(--weight-bold);
+}
+.console-confirm {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 2px solid var(--verdict-may-contain-fg);
+  background: var(--verdict-may-contain-bg);
+  color: var(--verdict-may-contain-fg);
+}

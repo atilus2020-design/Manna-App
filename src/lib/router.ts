@@ -1,5 +1,5 @@
 // Tiny History-API router (no dependency). Paths: /scan (and /), /history, /compare, /settings,
-// /product/:code, /product/:code/recipe.
+// /product/:code, /product/:code/recipe, /console (admin Agent Console: lazy chunk, not in the tab bar).
 import { useEffect, useState } from "preact/hooks";
 
 export type Route =
@@ -9,6 +9,7 @@ export type Route =
   | { name: "settings" }
   | { name: "product"; code: string }
   | { name: "recipe"; code: string }
+  | { name: "console" }
   | { name: "unknown" };
 
 export type TabName = "scan" | "history" | "compare" | "settings";
@@ -30,6 +31,7 @@ export function parseRoute(path: string): Route {
   if (p === "/history") return { name: "history" };
   if (p === "/compare") return { name: "compare" };
   if (p === "/settings") return { name: "settings" };
+  if (p === "/console") return { name: "console" };
   let m = /^\/product\/([^/]+)$/.exec(p);
   if (m) return decodeCode(m[1], "product");
   m = /^\/product\/([^/]+)\/recipe$/.exec(p);

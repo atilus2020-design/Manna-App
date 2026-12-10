@@ -42,7 +42,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,ico,json}"],
-        globIgnores: ["icons/icon.svg"],
+        // The admin Agent Console chunk (src/console/ConsoleApp.tsx) is never precached; /console is NetworkOnly below.
+        globIgnores: ["icons/icon.svg", "assets/ConsoleApp-*"],
         cleanupOutdatedCaches: true,
         navigateFallback: "/index.html",
         // Netlify Functions and the Agent Console must never be served from the SW.

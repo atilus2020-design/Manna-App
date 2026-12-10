@@ -2,8 +2,9 @@
 # Static Vite build in dist/ + Netlify Functions. No other servers.
 
 [build]
-  # build-agents-index.mjs is added here when the Agent Console lands.
-  command   = "node scripts/build-risk-table.mjs && npm run build"
+  # build-agents-index.mjs writes agents.json (gitignored); the console functions import it, so esbuild inlines it
+  # into their bundles (no included_files needed). It must run before Netlify bundles functions, i.e. in this command.
+  command   = "node scripts/build-risk-table.mjs && node scripts/build-agents-index.mjs && npm run build"
   publish   = "dist"
   functions = "netlify/functions"
 
@@ -42,6 +43,19 @@
   for = "/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+# Agent Console (docs/05): never indexed, never cached. The SPA serves /console via the fallback below.
+[[headers]]
+  for = "/console"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/console/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
 
 # ---------------------------------------------------------------------------
 # Unknown /api/* paths return JSON 404 instead of the SPA shell.

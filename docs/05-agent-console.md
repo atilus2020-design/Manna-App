@@ -23,7 +23,7 @@ You are the Manna nutrition scientist. ...
 ```
 
 - `name`, `description`, `model` and `tools` are standard Claude Code frontmatter. **`personality` is our own extra key**: Claude Code ignores unknown keys, and the Console displays it. If it is missing, the Console shows the first sentence of the body.
-- **Build-time indexing.** `scripts/build-agents-index.mjs` parses the frontmatter (`gray-matter`) into `agents.json`, which ships with the functions via `included_files`. That gives the Console the list without any GitHub API call. Because agent files change only through commits, every commit redeploys and refreshes the list.
+- **Build-time indexing.** `scripts/build-agents-index.mjs` parses the flat frontmatter (own small parser, no YAML dependency) into `agents.json` (gitignored). The console functions `import` it, so esbuild inlines it into their bundles (no `included_files` needed). That gives the Console the list without any GitHub API call. Because agent files change only through commits, every commit redeploys and refreshes the list.
 - **Model mapping in the function** (keep it in one file):
 
   | Alias | API model ID |
@@ -48,7 +48,7 @@ You are the Manna nutrition scientist. ...
 
 ### Chat (streaming, synchronous ≤ 60 s)
 
-`POST /api/console/chat {agent, messages}` runs these steps:
+`POST /api/console/chat {agent, conversationId?, message | continue:true}` runs these steps (as built: the full API history, including thinking blocks and tool results, is stored server-side in Blobs `conv/<id>`, so the browser sends only the new message and can't forge tool results):
 1. Check the session cookie.
 2. Check the rate limit.
 3. Load the agent from `agents.json`.
@@ -178,14 +178,14 @@ GET  /api/console/jobs/:id  (normal fn)  → returns jobs/<id> (strong consisten
 ## 6. Security checklist
 
 **Access gate**
-- [ ] `/console` and `/api/console/*` require a session. Login is `POST /api/console/login {password}`, compared against `CONSOLE_PASSWORD_HASH` (scrypt) in constant time.
-- [ ] Session = HMAC-signed cookie (`SESSION_SECRET`) with `HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=8h`.
-- [ ] Login rate limit: 5 tries per 15 min per IP. Lock out with backoff after that.
+- [x] `/console` and `/api/console/*` require a session. Login is `POST /api/console/login {password}`, compared against `CONSOLE_PASSWORD` in constant time (both sides hashed to equal length, then `timingSafeEqual`).
+- [x] Session = HMAC-signed cookie `__Host-manna_console` (`CONSOLE_SESSION_SECRET`, separate from the password) with `HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=2h`.
+- [x] Login rate limit: 5 tries per 15 min per IP, counted atomically in Blobs **before** the password check (Netlify `rateLimit` windows max out at 180 s, so it is only the first layer). Lockout 15 min doubling to 24 h; plus 100 attempts/hour site-wide.
 - [ ] Optional extra layer: Netlify's site **password / team-login protection** (plan-dependent; check the current plan). With team login, functions get `context.user`, a verified identity.
-- [ ] Every state-changing request checks that `Origin` / `Sec-Fetch-Site` equal the site's own origin (CSRF).
+- [x] Every state-changing request checks that `Origin` / `Sec-Fetch-Site` equal the site's own origin **and** carries `x-csrf-token` = HMAC(secret, session id), returned only in JSON bodies (CSRF).
 
 **Secrets**
-- [ ] `ANTHROPIC_API_KEY`, `GITHUB_TOKEN`, `SESSION_SECRET`, `CONSOLE_PASSWORD_HASH` and `JOB_RUNNER_SECRET` live only in Netlify env vars, marked secret and scoped to Functions.
+- [ ] `ANTHROPIC_API_KEY`, `GITHUB_TOKEN`, `CONSOLE_SESSION_SECRET`, `CONSOLE_PASSWORD` (and later `JOB_RUNNER_SECRET`) live only in Netlify env vars, marked secret and scoped to Functions.
 - [ ] Nothing secret uses a `VITE_` prefix. CI greps `dist/` for key patterns and fails the build if it finds any.
 - [ ] Function logs never print request bodies or headers in full.
 
@@ -197,10 +197,15 @@ GET  /api/console/jobs/:id  (normal fn)  → returns jobs/<id> (strong consisten
 
 **Path allow-list** (enforced on the server at propose time *and* approve time)
 ```
-ALLOW: src/**, public/**, docs/**, tests/**, README.md
-DENY (wins over allow): .claude/**, .github/**, netlify/**, netlify.toml, scripts/**,
-       package.json, package-lock.json, .env*, **/*.pem, **/*.key, _headers, _redirects
+ALLOW (case-sensitive): src/**, public/**, docs/**, tests/**
+DENY (wins; case-insensitive): .claude/**, knowledge/**, .github/**, netlify/**, netlify.toml, scripts/**,
+       package.json, package-lock.json, vite.config.ts, docs/ops/**, public/_headers, public/_redirects,
+       any dotfile or dot-directory, .env*, **/*.pem, **/*.key, _headers, _redirects
+PATHS: printable ASCII [A-Za-z0-9._-] segments only; no "..", ".", empty segments, leading "/", drive letters
+       or backslashes; ≤ 200 chars, ≤ 12 segments. Writes are always mode 100644, and approve refuses any path
+       that is, or passes through, a symlink/submodule in the head tree, or that replaces a directory.
 ```
+Implemented in `netlify/functions/_lib/allowlist.mts` (one table, used by `propose_change` and `approve`).
 Changing functions, build config or dependencies stays a human job through normal git, because those files can exfiltrate secrets or change the build.
 
 **Rate limits and cost**
@@ -213,7 +218,16 @@ Changing functions, build config or dependencies stays a human job through norma
 - [ ] The UI highlights additions of new URLs, `fetch(` calls or `<script` in a diff.
 - [ ] An audit log keeps who, when, which agent, the proposal, and the commit SHA.
 
-## 7. Sources
+## 7. As built (Dec 2026) and deferred work
+
+- **Functions:** `console-login` (login + logout), `agents`, `chat` (streaming SSE), `proposals` (list, detail, reject), `approve`. All set `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow` and `nosniff` in code (netlify.toml `[[headers]]` don't apply to function responses). Rate limits: login 10/min, chat 20/min, approve 5/min, agents/proposals 60/min.
+- **Chat loop:** manual tool loop with `client.beta.messages.stream()` + `finalMessage()`, adaptive thinking, `effort: "medium"`, `max_tokens` 16000, strict tool schemas with `tool_choice` left at `auto`, `fallbacks: "default"` (beta `server-side-fallback-2026-07-01`) except for Haiku 5.5, which has no server-side fallback. System prompt = agent body + a console preamble block carrying `cache_control`; top-level `cache_control` caches the growing history. `stop_reason` is checked before content is used: `refusal` and `max_tokens`-with-tool_use never run tools and aren't stored. After a mid-output fallback, thinking/tool_use blocks before the last `fallback` block are not echoed back. Eager input streaming is off on purpose so strict schema validation stays server-side.
+- **60 s wall:** no new Claude call starts after 30 s; a call is aborted at 44 s; either way the turn is saved and the stream ends with `{type:"continue"}`; the UI shows **Continue**, which re-POSTs `{continue:true}`. Caps: 6 calls and 24 tool calls per request, 60 calls and 10 proposals per conversation, 4 MB per conversation; every call first reserves one unit of `CONSOLE_DAILY_CALL_LIMIT` (fails closed).
+- **Read tools** pin the commit per conversation (first `GET ref`), so `propose_change` records the same `baseSha` the agent read. `propose_change` stores the full new content plus the file text at `baseSha` (for the diff) and a `contentHash`.
+- **Approve:** the client sends the `contentHash` of the diff it displayed; the server recomputes it from the stored files and refuses a mismatch (409 `changed`). `proposed → committing` is a compare-and-swap on the Blobs etag; a missing etag fails closed. Then re-validation, symlink/submodule check on the head tree, compare `baseSha...head` (409 if a proposed path changed, or if history diverged / 300+ files), tree → commit → `PATCH ref force:false` (non-fast-forward → 409), `committed` + audit entry (`onlyIfNew`). A crash after the push is recovered by spotting `Proposal: <id>` in the head commit.
+- **Deferred:** background jobs (§5: `agent-job`, `job-status`, `JOB_RUNNER_SECRET`, self-chaining) are **not built**. Chat with the `continue` marker covers multi-step work within 60 s per request; a single very large `propose_change` (tens of thousands of output tokens) may not fit in one call and needs the job path. PR mode (§4) is also not built.
+
+## 8. Sources
 
 - Claude API: Messages API, streaming, tool use, models. Behaviour above was checked against the Claude API reference for Opus 5.5 / Sonnet 5.5 (no forced `tool_choice`, adaptive thinking, effort default `medium` on Opus 5.5, server-side fallbacks).
 - Netlify: Functions API (streaming 60 s / 20 MB, `rateLimit`, `waitUntil`, `context.user`), Background Functions (15 min, 202, retries), Configuration (60 s sync limit), Blobs (consistency, last-write-wins).

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useLayoutEffect, useState } from "preact/hooks";
 import { IconChevronLeft, IconClock, IconHelpCircle, IconPlus, IconCheck, IconWifiOff } from "../../components/icons";
 import { Modal } from "../../components/Modal";
 import { ManualEntry } from "../../components/ManualEntry";
@@ -24,7 +24,9 @@ export function ResultView({ code }: { code: string }) {
   const found = state.kind === "result" && state.result.status === "found" ? state.result : null;
   const product = found?.product ?? null;
 
-  useEffect(() => {
+  // Layout effect: history is saved in the same commit that shows the product, so leaving the
+  // page right away (or a reload) never loses the scan.
+  useLayoutEffect(() => {
     if (product) {
       addHistory(product);
       markFirstScan();

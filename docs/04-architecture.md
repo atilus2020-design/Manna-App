@@ -38,9 +38,10 @@
 │  ├─ console-login.mts        # POST /api/console/login
 │  ├─ agents.mts               # GET  /api/console/agents
 │  ├─ chat.mts                 # POST /api/console/chat  (streaming, ≤60 s)
-│  ├─ agent-job.mts            # POST /api/console/jobs  (background: true, ≤15 min)
-│  ├─ job-status.mts           # GET  /api/console/jobs/:id
-│  └─ approve.mts              # POST /api/console/proposals/:id/approve → GitHub commit
+│  ├─ proposals.mts            # GET  /api/console/proposals[/:id], POST …/:id/reject
+│  ├─ approve.mts              # POST /api/console/proposals/:id/approve → GitHub commit
+│  ├─ _lib/                    # auth, models, tools, allow-list, GitHub client, console Blobs store
+│  └─ (agent-job.mts, job-status.mts: long-job path, not built yet — see 05 §5)
 ├─ scripts/build-risk-table.mjs  # pulls OFF additives taxonomy (with a real User-Agent)
 ├─ scripts/build-agents-index.mjs # parses .claude/agents/*.md → agents.json
 ├─ .claude/agents/*.md         # the agent team (frontmatter: name, description, model, tools)
@@ -58,7 +59,7 @@
 
 [functions]
   node_bundler   = "esbuild"
-  included_files = ["agents.json"]   # functions can't read repo files unless included
+  # agents.json is imported by the console functions, so esbuild inlines it; no included_files needed.
 
 [[headers]]
   for = "/*"
@@ -103,11 +104,12 @@ Consequences:
 | Name | Used by | Notes |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | recipe, chat, agent-job | Mark as secret in the Netlify UI. Scope it to **Functions** only. |
-| `GITHUB_TOKEN` | approve | Fine-grained PAT, one repo, Contents: read and write (see [05](05-agent-console.md)) |
-| `GITHUB_REPO` | approve, agents | `atilus2020-design/Manna-App` |
-| `GITHUB_BRANCH` | approve | `main` (or `agent-changes` if PR flow is chosen) |
-| `CONSOLE_PASSWORD_HASH` | console-login | scrypt/argon2 hash, never the plain password |
-| `SESSION_SECRET` | all console functions | 32+ random bytes for HMAC-signed session cookies |
+| `GITHUB_TOKEN` | approve, chat tools (read), proposals | Fine-grained PAT, one repo, Contents: read and write, **no Workflows** (see [05](05-agent-console.md)). Secret, Functions scope, Production only. |
+| `GITHUB_REPO` | approve, chat, agents | `owner/name`, e.g. `atilus2020-design/Manna-App` |
+| `GITHUB_BRANCH` | approve, chat | Default `main` (or `agent-changes` if PR flow is chosen) |
+| `CONSOLE_PASSWORD` | console-login | Console password, at least 12 characters (use a long random passphrase). Compared in constant time. Secret, Functions scope. |
+| `CONSOLE_SESSION_SECRET` | all console functions | 32+ random characters, different from the password; HMAC key for session cookies and CSRF tokens. Rotating it signs everyone out. Secret, Functions scope. |
+| `CONSOLE_DAILY_CALL_LIMIT` | chat | Max Claude calls per UTC day from the console (every loop step counts), default 200, clamped to [1, 2000]. Not secret. |
 | `OFF_USER_AGENT` | build scripts, any server OFF call | `Manna/1.0 (contact@…)` |
 | `RECIPE_DAILY_LIMIT` | recipe | Max Claude calls (cache misses) per day, default 300. Not secret. |
 

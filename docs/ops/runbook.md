@@ -15,11 +15,22 @@ Set in Netlify → Site configuration → Environment variables. Never use a `VI
 
 | Name | Secret | Scope | Used by | Notes |
 |---|---|---|---|---|
-| `ANTHROPIC_API_KEY` | **Yes** (mark "Contains secret values") | **Functions** only, **Production deploy context only** | `recipe` (later `chat`, `agent-job`) | If unset, `/api/recipe` returns 503 `recipe_unavailable` and the app shows offline swap cards. |
+| `ANTHROPIC_API_KEY` | **Yes** (mark "Contains secret values") | **Functions** only, **Production deploy context only** | `recipe`, `chat` | If unset, `/api/recipe` returns 503 `recipe_unavailable` and the app shows offline swap cards. |
 | `RECIPE_DAILY_LIMIT` | No | Functions | `recipe` | Max Claude calls per UTC day (cache misses only). Default 300, clamped to [1, 5000]. Atomic (see §8). |
 | `OFF_USER_AGENT` | No | Builds and Functions | `scripts/build-risk-table.mjs`, `recipe` (server-side OFF fetch) | `Manna/1.0 (contact address)`. OFF requires a real User-Agent. |
 
-Console-only variables (`GITHUB_TOKEN`, `GITHUB_REPO`, `GITHUB_BRANCH`, `CONSOLE_PASSWORD_HASH`, `SESSION_SECRET`, `JOB_RUNNER_SECRET`) are added with the Agent Console; see `docs/04-architecture.md` §6.
+Agent Console variables (all **Functions** scope; the secret ones **Production deploy context only**, like the Anthropic key):
+
+| Name | Secret | Used by | Notes |
+|---|---|---|---|
+| `CONSOLE_PASSWORD` | **Yes** | `console-login` | ≥ 12 chars (use a long random passphrase). If missing or too short every console endpoint returns 503 `console_disabled`. |
+| `CONSOLE_SESSION_SECRET` | **Yes** | all console functions | ≥ 32 random chars, must differ from the password (`openssl rand -base64 48`). Rotating it signs everyone out. |
+| `GITHUB_TOKEN` | **Yes** | `approve`, `chat` read tools, `propose_change` | Fine-grained PAT: this repo only, Contents read/write, **no Workflows**, expiry ≤ 90 days. |
+| `GITHUB_REPO` | No | console | `owner/name`. |
+| `GITHUB_BRANCH` | No | console | Default `main`. |
+| `CONSOLE_DAILY_CALL_LIMIT` | No | `chat` | Claude calls per UTC day from the console, default 200, max 2000. Fails closed. |
+
+`JOB_RUNNER_SECRET` is only needed once the background-job path (docs/05 §5) is built; it is not used yet.
 
 **Required hardening (security review S1):**
 - `ANTHROPIC_API_KEY` is scoped to the **Production** deploy context only, marked secret, Functions scope. Deploy Previews and branch deploys must not have it, so a PR cannot spend credits or read production data.
@@ -79,7 +90,17 @@ netlify blobs:delete recipes r/<hash>
 - The allergen keyword check is a safety net with accepted false positives (for example "peanut butter" trips milk), not a guarantee.
 - Netlify rate limits are per edge node and approximate.
 
-## 9. Test the recipe function locally
+## 9. Agent Console operations
+
+- **Where:** `/console` (not linked anywhere, `noindex`, not precached by the service worker). Functions: `console-login`, `agents`, `chat` (streaming), `proposals`, `approve`. All return `Cache-Control: no-store` and `X-Robots-Tag: noindex`.
+- **Build:** `node scripts/build-agents-index.mjs` writes `agents.json` (gitignored) from `.claude/agents/*.md`; the console functions inline it at bundle time. It runs in the Netlify build command before `npm run build`.
+- **Rate limits:** login 10/min, chat 20/min, approve 5/min, agents/proposals 60/min (Netlify `rateLimit`, per IP+domain). Login also has a Blobs lockout: 5 attempts per 15 min per IP, then 15 min doubling up to 24 h, plus 100 attempts per hour site-wide. Clear a lockout: `netlify blobs:delete console login/ip/<hash>` (or wait).
+- **Blobs store `console`** (production: site-wide, strong consistency; previews: deploy-scoped): `proposals/<id>`, `conv/<id>`, `login/…`, `_usage/<day>`, `audit/<day>/…`. Inspect with `netlify blobs:list console --prefix proposals/`.
+- **Approve failed with 409 conflict:** the branch moved and a proposed file changed (or history diverged). Ask the agent to regenerate. **502 github_failed:** nothing was committed; retry. A proposal stuck in `committing` becomes retryable after 90 s; approve first checks whether the head commit already carries `Proposal: <id>` and records it instead of committing twice.
+- **Kill switch:** unset `CONSOLE_PASSWORD` (console returns 503) and/or revoke `GITHUB_TOKEN`, then redeploy.
+- **Audit:** `netlify blobs:list console --prefix audit/` — approve/reject/conflict/invalid entries with agent, proposal, content hash and commit SHA (never file bodies or secrets).
+
+## 10. Test the recipe function locally
 
 The Netlify CLI is not installed in this repo's dev container; install it on your machine.
 
