@@ -199,7 +199,8 @@ describe("S6: invisible and bidirectional control characters", () => {
   });
   it("keeps ordinary Unicode (emoji, accents, RTL letters without controls)", () => {
     expect(checkContent("src/a.ts", "const s = 'caf\u00e9 \u{1F600} \u05E9\u05DC\u05D5\u05DD';").ok).toBe(true);
-    expect(checkContent("src/a.ts", "\u2060 word joiner is outside the listed ranges").ok).toBe(true);
+    // U+2060 (word joiner) is now rejected too (security re-review of 5b959c8).
+    expect(checkContent("src/a.ts", "\u2060 word joiner").ok).toBe(false);
   });
   it("the diff UI shows them visibly and flags the line", () => {
     expect(visible("a\u202Eb\u200Bc")).toBe("a\u27E6U+202E\u27E7b\u27E6U+200B\u27E7c");

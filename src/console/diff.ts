@@ -117,8 +117,8 @@ export function toPatch(files: { path: string; action: string; before: string | 
  * Invisible and bidirectional control characters (U+200B–U+200F, U+202A–U+202E, U+2066–U+2069): "Trojan Source"
  * text that displays differently from what is committed. The server refuses them; the UI still shows them.
  */
-const INVISIBLE = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069]/;
-const INVISIBLE_ALL = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g;
+const INVISIBLE = /[\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/;
+const INVISIBLE_ALL = /[\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g;
 
 /** Replaces each invisible/bidi control character with a visible `⟦U+XXXX⟧` marker, for display only. */
 export function visible(text: string): string {

@@ -40,6 +40,8 @@ const DENY_EXACT = new Set([
   "netlify.toml", "package.json", "package-lock.json", "vite.config.ts",
   "docs/05-agent-console.md",
   "src/app.tsx", "src/main.tsx", "src/lib/router.ts", "src/lib/pwa.ts",
+  // Imported by the console UI; the review tool must not depend on agent-writable modules.
+  "src/components/parts.tsx",
   "public/_headers", "public/_redirects", "public/index.html", "public/sw.js", "public/registersw.js",
 ]);
 const DENY_BASENAME =
@@ -123,7 +125,7 @@ export const SECRET_PATTERNS: readonly RegExp[] = [
  * Bidi embeddings/overrides (U+202A–U+202E), bidi isolates (U+2066–U+2069) and zero-width / direction marks
  * (U+200B–U+200F): they make the reviewed diff read differently from what is committed ("Trojan Source").
  */
-export const INVISIBLE_CHARS = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069]/;
+export const INVISIBLE_CHARS = /[\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/;
 
 export function containsInvisible(text: string): boolean {
   return INVISIBLE_CHARS.test(text);
