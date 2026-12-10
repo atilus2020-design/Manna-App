@@ -1,0 +1,44 @@
+{
+  "note": "Curated by nutrition-data-scientist. 'extreme' = food-additive authorisation withdrawn or revoked by the EU or US FDA; every such entry carries a primary-source citation checked on 2026-12-10. Context-only entries add a hazard note without changing the EFSA-based level. Information only, not medical advice.",
+  "entries": {
+    "en:e127": {
+      "level": "extreme",
+      "reason": "The US FDA revoked its authorisation of FD&C Red No. 3 (erythrosine) for use in food in January 2025. US makers have until 15 January 2027 to reformulate.",
+      "citation": {
+        "regulator": "US Food and Drug Administration (FDA)",
+        "document": "FDA to Revoke Authorization for the Use of Red No. 3 in Food and Ingested Drugs (constituent update; order published in the Federal Register as FR Doc. 2025-00830, amending 21 CFR 74.303)",
+        "date": "2025-01-15",
+        "url": "https://www.fda.gov/food/hfp-constituent-updates/fda-revoke-authorization-use-red-no-3-food-and-ingested-drugs"
+      }
+    },
+    "en:e171": {
+      "level": "extreme",
+      "reason": "No longer authorised as a food additive in the EU. The European Commission removed titanium dioxide (E171) from the list of permitted food additives after EFSA could not rule out a genotoxicity concern.",
+      "citation": {
+        "regulator": "European Commission",
+        "document": "Commission Regulation (EU) 2022/63 of 14 January 2022 amending Annexes II and III to Regulation (EC) No 1333/2008 as regards the food additive titanium dioxide (E 171)",
+        "date": "2022-01-14",
+        "url": "https://eur-lex.europa.eu/eli/reg/2022/63/oj/eng"
+      }
+    },
+    "en:e443": {
+      "level": "extreme",
+      "reason": "The US FDA revoked the regulation that allowed brominated vegetable oil (BVO) in food (final rule effective 2 August 2024).",
+      "citation": {
+        "regulator": "US Food and Drug Administration (FDA)",
+        "document": "Final rule: Revocation of Authorization for Use of Brominated Vegetable Oil in Food (revokes 21 CFR 180.30; FR Doc. 2024-14300)",
+        "date": "2024-07-03",
+        "url": "https://www.fda.gov/food/food-additives-petitions/brominated-vegetable-oil-bvo"
+      }
+    },
+    "en:e951": {
+      "context": "Hazard note, not a risk level: in July 2023 IARC classed aspartame as \"possibly carcinogenic to humans\" (Group 2B, limited evidence), while JECFA kept the acceptable daily intake at 40 mg per kg body weight.",
+      "contextSource": {
+        "regulator": "World Health Organization (IARC and JECFA)",
+        "document": "Aspartame hazard and risk assessment results released (news release)",
+        "date": "2023-07-14",
+        "url": "https://www.who.int/news/item/14-07-2023-aspartame-hazard-and-risk-assessment-results-released"
+      }
+    }
+  }
+}

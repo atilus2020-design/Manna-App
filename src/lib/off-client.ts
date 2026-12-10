@@ -73,7 +73,7 @@ export function isValidBarcode(code: string): boolean {
 
 // ---- Response sanitising -----------------------------------------------
 
-const STRING_FIELDS = ["product_name", "brands", "quantity", "image_front_small_url", "ingredients_text", "nutriscore_grade"] as const;
+const STRING_FIELDS = ["product_name", "brands", "quantity", "image_front_small_url", "ingredients_text", "nutriscore_grade", "nutrition_data_per"] as const;
 const ARRAY_FIELDS = [
   "ingredients_analysis_tags", "allergens_tags", "traces_tags", "additives_tags", "categories_tags", "labels_tags",
 ] as const;

@@ -63,7 +63,7 @@ Use OFF's computed values rather than inventing new ones:
 | **Low** | Has an EFSA evaluation and overexposure risk `en:no` | E951 aspartame: `en:no` in the taxonomy, ADI 40 mg/kg bw. *Show as context: IARC classed it Group 2B "possibly carcinogenic" in 2023, while JECFA kept the ADI.* |
 | **Unknown** | No evaluation data | Shown as "not assessed", never as "safe" |
 
-Product-level summary = the highest additive level, plus a count per level. Separately flag `nova_group = 4` as "ultra-processed" context; it is not a chemical-risk level.
+Product-level summary = the highest additive level, plus a count per level. **"Unknown" ranks above "Low"**, so one unassessed additive keeps a product from showing as low. A product with no additives counts as Low only if its ingredient list is present; otherwise it is Unknown. Separately flag `nova_group = 4` as "ultra-processed" context; it is not a chemical-risk level.
 
 **Safety and wording rules (required).**
 - This is information, **not medical advice**. Each level links to its source (`efsa_evaluation_url` from the taxonomy, or the regulation or opinion URL in the override file).
@@ -88,7 +88,8 @@ The weights are a product decision, not science. Keep them in one config file so
 ## 6. Alternatives, or a healthier homemade version
 
 1. **Find alternatives.** Take the product's most specific `categories_tags` entry (the last one that is not a country tag). Search v2 for products in that category with `nutriscore_grade` a/b (fall back to "better than the current grade"). Then filter on the client:
-   - drop anything that contains the user's allergens;
+   - drop anything whose allergy verdict is not "none listed": contains, may contain and unknown are all dropped;
+   - when the current Nutri-Score is known, require a known, strictly better grade;
    - prefer a better NOVA group and a lower maximum chemical level;
    - rank by Manna score, then by popularity (`unique_scans_n`).
    Cache results per category in IndexedDB for 7 days; search is limited to 10/min.
