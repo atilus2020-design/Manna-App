@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "note": "Offline fallback for 'Make a healthier version at home' when /api/recipe is unavailable. Practical cooking swaps only; no health claims. appliesTo matches OFF category tags (en:...) or nutrient flags (high-<nutrient>), plus 'any'.",
+  "cards": [
+    {
+      "id": "sugar-to-fruit",
+      "appliesTo": ["high-sugars", "en:breakfast-cereals", "en:biscuits-and-cakes", "en:sweet-spreads", "en:yogurts", "en:desserts"],
+      "title": "Sweeten with fruit",
+      "tip": "Replace some or all of the added sugar with mashed ripe banana, apple purée or chopped dates. Start with about the same volume and cut other liquids a little."
+    },
+    {
+      "id": "refined-to-wholegrain",
+      "appliesTo": ["en:breads", "en:pastas", "en:biscuits-and-cakes", "en:breakfast-cereals", "en:crackers"],
+      "title": "Switch to whole grain",
+      "tip": "Use wholemeal flour, oats or brown rice for half the white flour or white grain to start, then go further once you like the texture. Add a splash more liquid for whole-grain doughs."
+    },
+    {
+      "id": "cured-to-fresh-roast",
+      "appliesTo": ["en:hams", "en:sausages", "en:bacons", "en:salamis", "en:prepared-meats", "en:cured-meats"],
+      "title": "Roast your own, season with herbs",
+      "tip": "Roast a plain chicken breast, turkey or pork loin, slice it thinly once cool, and flavour it with garlic, rosemary, thyme, black pepper and lemon zest instead of curing salts."
+    },
+    {
+      "id": "fried-to-baked",
+      "appliesTo": ["en:chips-and-fries", "en:crisps", "en:frozen-fried-potatoes", "en:breaded-products", "en:fried-foods"],
+      "title": "Bake instead of fry",
+      "tip": "Toss sliced potatoes, vegetables or breaded pieces in a teaspoon of oil and bake on a lined tray at 200 °C, turning halfway, until crisp."
+    },
+    {
+      "id": "cream-to-yogurt",
+      "appliesTo": ["high-saturated-fat", "en:sauces", "en:dips", "en:salad-dressings", "en:creams"],
+      "title": "Use yogurt instead of cream",
+      "tip": "Swap cream or mayonnaise for plain yogurt (dairy or a plant-based one). Stir it in off the heat so it does not split."
+    },
+    {
+      "id": "salt-to-herbs",
+      "appliesTo": ["high-salt", "en:soups", "en:sauces", "en:snacks", "en:meals"],
+      "title": "Season with herbs, spice and acid",
+      "tip": "Halve the salt and add flavour with lemon juice, vinegar, garlic, smoked paprika, cumin or fresh herbs. Taste at the end before adding more salt."
+    },
+    {
+      "id": "stock-cube-to-homemade",
+      "appliesTo": ["high-salt", "en:soups", "en:broths", "en:bouillon-cubes"],
+      "title": "Make a quick stock",
+      "tip": "Simmer onion, carrot, celery tops and herb stalks in water for 30 minutes. Freeze it in portions to use instead of stock cubes."
+    },
+    {
+      "id": "soda-to-infused-water",
+      "appliesTo": ["high-sugars", "en:sodas", "en:sweetened-beverages", "en:fruit-juices"],
+      "title": "Fizz with fruit",
+      "tip": "Mix sparkling water with a squeeze of citrus, crushed berries or fresh mint. Add a splash of juice if you want more sweetness."
+    },
+    {
+      "id": "sweet-yogurt-to-plain",
+      "appliesTo": ["en:yogurts", "en:flavoured-yogurts", "en:dairy-desserts"],
+      "title": "Flavour plain yogurt yourself",
+      "tip": "Start with plain yogurt and stir in fresh or frozen fruit, cinnamon or vanilla. Add a little honey or maple syrup only if needed."
+    },
+    {
+      "id": "ready-meal-to-batch",
+      "appliesTo": ["en:meals", "en:frozen-ready-meals", "en:pizzas", "en:lasagnas"],
+      "title": "Batch-cook your own",
+      "tip": "Cook a double portion of a simple dish (tomato and lentil pasta sauce, vegetable curry) and freeze it in single portions for busy days."
+    },
+    {
+      "id": "spread-to-fruit",
+      "appliesTo": ["en:sweet-spreads", "en:chocolate-spreads", "en:jams"],
+      "title": "Make a simple fruit spread",
+      "tip": "Simmer chopped fruit with a squeeze of lemon until thick, mash it and keep it in the fridge for up to a week. Stir in cocoa powder for a chocolate version."
+    },
+    {
+      "id": "additives-to-fresh",
+      "appliesTo": ["any"],
+      "title": "Cook from whole ingredients",
+      "tip": "Most packaged foods have a short homemade version. Choose recipes with ingredients you would find in a kitchen, and check every label for your allergens and 'may contain' warnings."
+    }
+  ]
+}

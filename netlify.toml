@@ -1,0 +1,51 @@
+# Manna — Netlify configuration (owner: netlify-engineer; header/env changes need security-expert review).
+# Static Vite build in dist/ + Netlify Functions. No other servers.
+
+[build]
+  # build-agents-index.mjs is added here when the Agent Console lands.
+  command   = "node scripts/build-risk-table.mjs && npm run build"
+  publish   = "dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  node_bundler = "esbuild"
+
+# ---------------------------------------------------------------------------
+# Security headers for every response.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' https://images.openfoodfacts.org https://static.openfoodfacts.org data: blob:; connect-src 'self' https://world.openfoodfacts.org https://world.openfoodfacts.net; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
+    X-Content-Type-Options = "nosniff"
+
+# The service worker must always be revalidated so updates roll out.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+    Cache-Control = "no-cache"
+
+# Vite emits content-hashed filenames under /assets/.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# ---------------------------------------------------------------------------
+# SPA fallback. Functions declare their own /api/* paths via `config.path`,
+# which take precedence over redirects; existing static files are served first
+# because force defaults to false.
+[[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200

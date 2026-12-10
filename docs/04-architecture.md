@@ -109,6 +109,7 @@ Consequences:
 | `CONSOLE_PASSWORD_HASH` | console-login | scrypt/argon2 hash, never the plain password |
 | `SESSION_SECRET` | all console functions | 32+ random bytes for HMAC-signed session cookies |
 | `OFF_USER_AGENT` | build scripts, any server OFF call | `Manna/1.0 (contact@…)` |
+| `RECIPE_DAILY_LIMIT` | recipe | Max Claude calls (cache misses) per day, default 300. Not secret. |
 
 ## 7. Request flows
 
