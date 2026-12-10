@@ -4,7 +4,8 @@
 [build]
   # build-agents-index.mjs writes agents.json (gitignored); the console functions import it, so esbuild inlines it
   # into their bundles (no included_files needed). It must run before Netlify bundles functions, i.e. in this command.
-  command   = "node scripts/build-risk-table.mjs && node scripts/build-agents-index.mjs && npm run build"
+  # check:secrets fails the deploy if dist/ contains anything that looks like an API key, token or private key.
+  command   = "node scripts/build-risk-table.mjs && node scripts/build-agents-index.mjs && npm run build && npm run check:secrets"
   publish   = "dist"
   functions = "netlify/functions"
 

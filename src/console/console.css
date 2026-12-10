@@ -162,3 +162,15 @@
   background: var(--verdict-may-contain-bg);
   color: var(--verdict-may-contain-fg);
 }
+.console-confirm-error {
+  color: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+.console-warning {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 2px solid var(--verdict-contains-fg);
+  background: var(--verdict-contains-bg);
+  color: var(--verdict-contains-fg);
+}

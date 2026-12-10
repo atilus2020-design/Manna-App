@@ -126,9 +126,14 @@ export async function getProposal(id: string): Promise<ProposalDetail> {
   return ((await res.json()) as { proposal: ProposalDetail }).proposal;
 }
 
-/** `contentHash` must be the hash of the proposal the admin reviewed; the server refuses anything else. */
-export async function approveProposal(id: string, contentHash: string): Promise<{ status: string; commitSha?: string; commitUrl?: string; alreadyCommitted?: boolean }> {
-  const res = await request(`/api/console/proposals/${encodeURIComponent(id)}/approve`, { method: "POST", body: JSON.stringify({ contentHash }) });
+/**
+ * `contentHash` must be the hash of the proposal the admin reviewed; the server refuses anything else.
+ * `password` is the console password (step-up re-authentication); it is sent once and never stored.
+ */
+export async function approveProposal(
+  id: string, contentHash: string, password: string,
+): Promise<{ status: string; commitSha?: string; commitUrl?: string; alreadyCommitted?: boolean; warning?: string }> {
+  const res = await request(`/api/console/proposals/${encodeURIComponent(id)}/approve`, { method: "POST", body: JSON.stringify({ contentHash, password }) });
   return res.json();
 }
 

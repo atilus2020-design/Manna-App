@@ -4,7 +4,8 @@ Owner: `netlify-engineer`. Manna is a static Vite build (`dist/`) plus Netlify F
 
 ## 1. Deploy
 
-- **Production:** push or merge to `main`. Netlify runs `node scripts/build-risk-table.mjs && npm run build` (see `netlify.toml`) on Node 22 and publishes `dist/`. Functions in `netlify/functions/` deploy in the same atomic deploy.
+- **Production:** push or merge to `main`. Netlify runs `node scripts/build-risk-table.mjs && node scripts/build-agents-index.mjs && npm run build && npm run check:secrets` (see `netlify.toml`) on Node 22 and publishes `dist/`. Functions in `netlify/functions/` deploy in the same atomic deploy.
+- **Secret scan:** `npm run check:secrets` greps `dist/` for `sk-ant-`, `github_pat_`, `gh[pousr]_` tokens and private-key headers and fails the deploy on a match. If it fails, do not "fix" the pattern: find which source put a secret in the bundle, remove it, and rotate that secret (§4).
 - **Deploy Preview:** open a PR. Netlify posts a preview URL on the PR. Check scan, allergy, compare and "healthier version" flows there before merging.
 - **Build failures:** the deploy stays on the previous version, so users are not affected. Read the build log in Netlify → Deploys. `build-risk-table.mjs` calls OFF; if OFF is down, see §6.
 - **Force a rebuild without a commit:** Netlify → Deploys → Trigger deploy → "Clear cache and deploy site" (or the secret build hook, if configured).
@@ -23,8 +24,8 @@ Agent Console variables (all **Functions** scope; the secret ones **Production d
 
 | Name | Secret | Used by | Notes |
 |---|---|---|---|
-| `CONSOLE_PASSWORD` | **Yes** | `console-login` | ≥ 12 chars (use a long random passphrase). If missing or too short every console endpoint returns 503 `console_disabled`. |
-| `CONSOLE_SESSION_SECRET` | **Yes** | all console functions | ≥ 32 random chars, must differ from the password (`openssl rand -base64 48`). Rotating it signs everyone out. |
+| `CONSOLE_PASSWORD_HASH` | **Yes** | `console-login`, `approve` (step-up), all console functions | `scrypt$131072$8$1$<salt>$<hash>` printed by `npm run console:hash` (asks for the password twice without echo; or pipe it on stdin). Only the hash is stored; use a long random passphrase (≥ 12 chars). If missing, malformed or weaker than N=2^17, r=8, every console endpoint returns 503 `console_disabled`. |
+| `CONSOLE_SESSION_SECRET` | **Yes** | all console functions | ≥ 32 random chars (`openssl rand -base64 48`), unrelated to the password. Sessions are stateless: **rotating it revokes every console session immediately.** |
 | `GITHUB_TOKEN` | **Yes** | `approve`, `chat` read tools, `propose_change` | Fine-grained PAT: this repo only, Contents read/write, **no Workflows**, expiry ≤ 90 days. |
 | `GITHUB_REPO` | No | console | `owner/name`. |
 | `GITHUB_BRANCH` | No | console | Default `main`. |
@@ -52,6 +53,24 @@ Agent Console variables (all **Functions** scope; the secret ones **Production d
 3. Trigger a redeploy (env changes apply to new deploys only).
 4. Smoke-test "Make a healthier version at home" on production.
 5. Revoke the old key in the Claude Console. Check its usage graph for anything unexpected.
+
+**GitHub token (`GITHUB_TOKEN`, Agent Console)** (before its expiry, ≤ 90 days, or immediately if exposure is suspected):
+1. GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token: resource owner = the repo owner, **Only select repositories → this repo**, permissions **Contents: Read and write** only (Metadata read is automatic; **no Workflows**), expiry ≤ 90 days.
+2. Netlify → Environment variables → `GITHUB_TOKEN` → edit the value (secret, Functions scope, Production only).
+3. Trigger a redeploy.
+4. Smoke-test: sign in to `/console`, open a proposal (read tools work). Approve only a real, reviewed proposal.
+5. Revoke the old token on GitHub. Check the repo's recent commits for anything without the `Approved-by: console` trailer that you didn't push yourself.
+
+**Console session secret (`CONSOLE_SESSION_SECRET`)** (on schedule, after a suspected stolen cookie, or to sign everyone out):
+1. Generate a new value: `openssl rand -base64 48`.
+2. Netlify → Environment variables → `CONSOLE_SESSION_SECRET` → edit (secret, Functions scope).
+3. Trigger a redeploy. Every existing session cookie and CSRF token stops working at once; sign in again.
+
+**Console password (`CONSOLE_PASSWORD_HASH`)** (on schedule, or immediately if the password may be known):
+1. On your own machine, in the repo: `npm run console:hash`, type the new passphrase twice (nothing is echoed). Copy the printed `scrypt$…` line. Never paste the passphrase itself anywhere.
+2. Netlify → Environment variables → `CONSOLE_PASSWORD_HASH` → edit (secret, Functions scope).
+3. Trigger a redeploy. Changing the password does **not** end existing sessions; if the old password may be compromised, also rotate `CONSOLE_SESSION_SECRET` (above) in the same deploy.
+4. Smoke-test: sign in with the new password; the old one gets 401.
 
 If a key leaked into a commit or log: revoke first, then rotate, then purge history and tell `security-expert`.
 
@@ -94,11 +113,15 @@ netlify blobs:delete recipes r/<hash>
 
 - **Where:** `/console` (not linked anywhere, `noindex`, not precached by the service worker). Functions: `console-login`, `agents`, `chat` (streaming), `proposals`, `approve`. All return `Cache-Control: no-store` and `X-Robots-Tag: noindex`.
 - **Build:** `node scripts/build-agents-index.mjs` writes `agents.json` (gitignored) from `.claude/agents/*.md`; the console functions inline it at bundle time. It runs in the Netlify build command before `npm run build`.
-- **Rate limits:** login 10/min, chat 20/min, approve 5/min, agents/proposals 60/min (Netlify `rateLimit`, per IP+domain). Login also has a Blobs lockout: 5 attempts per 15 min per IP, then 15 min doubling up to 24 h, plus 100 attempts per hour site-wide. Clear a lockout: `netlify blobs:delete console login/ip/<hash>` (or wait).
+- **Rate limits:** login 10/min, chat 20/min, approve 5/min, agents/proposals 60/min (Netlify `rateLimit`, per IP+domain). Login and the approve step-up password share a Blobs lockout: 5 attempts per 15 min per IP (IPv6 per /64), then 15 min doubling up to 24 h, plus 100 password verifications per hour site-wide (a locked IP doesn't consume the site-wide budget).
+  - Clear one IP's lockout: `netlify blobs:delete console login/ip/<hash>` (or wait). Find the key with `netlify blobs:list console --prefix login/ip/`.
+  - Clear the site-wide hourly cap (e.g. after an attack has stopped): `netlify blobs:delete console login/global/<YYYY-MM-DDTHH>` (UTC hour, e.g. `login/global/2026-12-10T14`); list with `netlify blobs:list console --prefix login/global/`.
 - **Blobs store `console`** (production: site-wide, strong consistency; previews: deploy-scoped): `proposals/<id>`, `conv/<id>`, `login/…`, `_usage/<day>`, `audit/<day>/…`. Inspect with `netlify blobs:list console --prefix proposals/`.
-- **Approve failed with 409 conflict:** the branch moved and a proposed file changed (or history diverged). Ask the agent to regenerate. **502 github_failed:** nothing was committed; retry. A proposal stuck in `committing` becomes retryable after 90 s; approve first checks whether the head commit already carries `Proposal: <id>` and records it instead of committing twice.
-- **Kill switch:** unset `CONSOLE_PASSWORD` (console returns 503) and/or revoke `GITHUB_TOKEN`, then redeploy.
-- **Audit:** `netlify blobs:list console --prefix audit/` — approve/reject/conflict/invalid entries with agent, proposal, content hash and commit SHA (never file bodies or secrets).
+- **Approve asks for the password again** (step-up). 401 `invalid_password` counts toward the lockout above; 429 `locked` means wait or clear the lockout.
+- **Approve failed with 409 conflict:** the branch moved and a proposed file changed (or history diverged). Ask the agent to regenerate. **502 github_failed:** nothing was committed; retry. **502 github_uncertain:** GitHub didn't confirm the ref update; the proposal stays `committing` with its `pendingCommitSha`. After 90 s, approving again checks whether that exact commit is on the branch (head or an ancestor) and records it, or commits afresh if it never landed. Commit-message trailers are never trusted for this.
+- **200 with a warning ("couldn't record it"):** the commit is on GitHub but the proposal record wasn't updated. The audit log has a `committed_unrecorded` entry with the SHA; the proposal resolves itself on the next approve after 90 s. Don't push the change by hand.
+- **Kill switch:** unset `CONSOLE_PASSWORD_HASH` (console returns 503) and/or revoke `GITHUB_TOKEN`, then redeploy. Rotating `CONSOLE_SESSION_SECRET` signs out every session.
+- **Audit:** `netlify blobs:list console --prefix audit/` — `approved`, `approved_recovered`, `committed_unrecorded`, `approve_password_failed`, `rejected`, `conflict`, `invalid` entries with agent, proposal, content hash and commit SHA (never file bodies, passwords or secrets).
 
 ## 10. Test the recipe function locally
 

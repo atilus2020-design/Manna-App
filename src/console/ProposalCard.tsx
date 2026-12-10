@@ -1,8 +1,9 @@
-// One agent proposal: rationale, files, escaped unified diffs with risk highlights, Approve (two-step), Reject,
-// Copy patch (docs/05 §2). Diffs are rendered as text nodes only — never as HTML.
+// One agent proposal: rationale, files, escaped unified diffs with risk highlights, Approve (two-step, with the
+// console password as step-up), Reject, Copy patch (docs/05 §2). Diffs are rendered as text nodes only — never as
+// HTML — and invisible/bidi control characters are shown as visible ⟦U+XXXX⟧ markers.
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { ApiError, approveProposal, getProposal, rejectProposal, type ProposalDetail, type ProposalFile, type ProposalSummary } from "./api";
-import { diffLines, riskOf, toHunks, toPatch } from "./diff";
+import { diffLines, isExecutablePath, riskOf, toHunks, toPatch, visible } from "./diff";
 
 const STATUS_LABEL: Record<string, string> = {
   proposed: "Waiting for review",
@@ -51,7 +52,7 @@ function FileDiff({ file }: { file: ProposalFile }) {
                 const cls = l.t === "+" ? "diff-add" : l.t === "-" ? "diff-del" : "diff-ctx";
                 return (
                   <span key={li} class={`diff-line ${cls}${risk ? " diff-risk" : ""}`}>
-                    {l.t + l.text}
+                    {l.t + visible(l.text)}
                     {risk ? <span class="diff-flag">{`  [check: ${risk}]`}</span> : null}
                     {"\n"}
                   </span>
@@ -79,9 +80,15 @@ export function ProposalCard({ summary, branch, onChange, onUnauthorized, defaul
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [password, setPassword] = useState("");
+  const [pwErr, setPwErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string; href?: string } | null>(null);
-  const confirmRef = useRef<HTMLButtonElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
   const titleId = `proposal-${summary.id}`;
+  const pwId = `approve-password-${summary.id}`;
+  const pwErrId = `approve-password-error-${summary.id}`;
+  const warnId = `proposal-warning-${summary.id}`;
+  const executable = summary.files.filter((f) => isExecutablePath(f.path)).map((f) => f.path);
 
   useEffect(() => {
     if (!open || detail) return;
@@ -98,7 +105,11 @@ export function ProposalCard({ summary, branch, onChange, onUnauthorized, defaul
   }, [open, summary.id, detail]);
 
   useEffect(() => {
-    if (confirming) confirmRef.current?.focus();
+    if (confirming) passwordRef.current?.focus();
+    else {
+      setPassword("");
+      setPwErr(null);
+    }
   }, [confirming]);
 
   const fail = (e: unknown) => {
@@ -107,15 +118,37 @@ export function ProposalCard({ summary, branch, onChange, onUnauthorized, defaul
     setMsg({ kind: "error", text: e instanceof ApiError && e.status === 429 ? "Too many approvals. Wait a minute and try again." : text });
   };
 
-  const approve = async () => {
-    if (!detail) return;
+  const approve = async (ev?: Event) => {
+    ev?.preventDefault();
+    if (!detail || busy) return;
+    if (!password) {
+      setPwErr("Enter the console password to approve.");
+      passwordRef.current?.focus();
+      return;
+    }
+    const pw = password;
+    setPassword(""); // never keep the password in state longer than one request
     setBusy(true);
     setMsg(null);
+    setPwErr(null);
+    let close = true;
     try {
-      const r = await approveProposal(summary.id, detail.contentHash);
+      const r = await approveProposal(summary.id, detail.contentHash, pw);
       onChange({ ...summary, status: "committed", commitSha: r.commitSha });
-      setMsg({ kind: "ok", text: r.alreadyCommitted ? "Already committed." : `Committed ${r.commitSha?.slice(0, 7) ?? ""}. Netlify will redeploy.`, href: r.commitUrl?.startsWith("https://github.com/") ? r.commitUrl : undefined });
+      const text = r.alreadyCommitted ? "Already committed." : `Committed ${r.commitSha?.slice(0, 7) ?? ""}. Netlify will redeploy.`;
+      setMsg({ kind: r.warning ? "error" : "ok", text: r.warning ? `${text} ${r.warning}` : text, href: r.commitUrl?.startsWith("https://github.com/") ? r.commitUrl : undefined });
     } catch (e) {
+      if (e instanceof ApiError && (e.code === "invalid_password" || e.code === "password_required")) {
+        // Wrong step-up password: stay in the confirm step (it is not a lost session).
+        close = false;
+        setPwErr(e.code === "invalid_password" ? "That password isn't right. Nothing was committed." : "Enter the console password to approve.");
+        passwordRef.current?.focus();
+        return;
+      }
+      if (e instanceof ApiError && e.code === "locked") {
+        setMsg({ kind: "error", text: "Too many password attempts. Approving is locked for a while; nothing was committed." });
+        return;
+      }
       if (e instanceof ApiError && e.code === "changed") setDetail(null);
       if (e instanceof ApiError && (e.code === "conflict" || e.code === "invalid")) {
         onChange({ ...summary, status: e.code, error: e.message });
@@ -123,7 +156,7 @@ export function ProposalCard({ summary, branch, onChange, onUnauthorized, defaul
       fail(e);
     } finally {
       setBusy(false);
-      setConfirming(false);
+      if (close) setConfirming(false);
     }
   };
 
@@ -156,13 +189,22 @@ export function ProposalCard({ summary, branch, onChange, onUnauthorized, defaul
   return (
     <article class="card stack console-proposal" aria-labelledby={titleId}>
       <div class="row row-between">
-        <h3 id={titleId} class="h3">{summary.title}</h3>
+        <h3 id={titleId} class="h3">{visible(summary.title)}</h3>
         <StatusBadge status={summary.status} />
       </div>
       <p class="text-sm text-secondary">
         From {summary.agent} · {n} file{n === 1 ? "" : "s"}: {summary.files.map((f) => f.path).join(", ")}
       </p>
-      {summary.error ? <p class="text-sm" role="note">{summary.error}</p> : null}
+      {summary.error ? <p class="text-sm" role="note">{visible(summary.error)}</p> : null}
+      {executable.length ? (
+        <div id={warnId} class="console-warning" role="note">
+          <p><strong>This proposal changes code that runs.</strong></p>
+          <p class="text-sm">
+            {executable.join(", ")} {executable.length === 1 ? "is" : "are"} app or test code. Code from a proposal can
+            do anything this site can, including in this console. Read every changed line before you approve.
+          </p>
+        </div>
+      ) : null}
       <div class="row">
         <button type="button" class="btn btn-secondary" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           {open ? "Hide changes" : "Review changes"}
@@ -173,7 +215,7 @@ export function ProposalCard({ summary, branch, onChange, onUnauthorized, defaul
           <div class="stack">
             <div class="console-rationale">
               <h4 class="text-sm">Why</h4>
-              <p>{detail.rationale}</p>
+              <p>{visible(detail.rationale)}</p>
             </div>
             <p class="text-sm text-secondary">
               Based on <code>{detail.baseSha.slice(0, 7)}</code> of {detail.repo} ({detail.branch}).
@@ -191,15 +233,32 @@ export function ProposalCard({ summary, branch, onChange, onUnauthorized, defaul
       ) : null}
       {pending ? (
         confirming ? (
-          <div class="console-confirm stack-sm stack" role="group" aria-label="Confirm commit">
+          <form class="console-confirm stack-sm stack" aria-label="Confirm commit" onSubmit={approve} noValidate>
             <p><strong>Commit {n} file{n === 1 ? "" : "s"} to {branch ?? "the branch"} and redeploy?</strong></p>
+            {executable.length ? <p class="text-sm">It changes code that runs: {executable.join(", ")}.</p> : null}
+            <div class="field">
+              <label for={pwId}>Console password (required to approve)</label>
+              <input
+                ref={passwordRef}
+                id={pwId}
+                class="input"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                disabled={busy}
+                onInput={(e) => setPassword((e.target as HTMLInputElement).value)}
+                aria-invalid={pwErr ? "true" : undefined}
+                aria-describedby={pwErr ? pwErrId : undefined}
+              />
+              {pwErr ? <p id={pwErrId} class="console-confirm-error" role="alert">{pwErr}</p> : null}
+            </div>
             <div class="row">
-              <button ref={confirmRef} type="button" class="btn btn-primary" disabled={busy} onClick={approve}>
+              <button type="submit" class="btn btn-primary" disabled={busy}>
                 {busy ? "Committing…" : "Commit and redeploy"}
               </button>
               <button type="button" class="btn btn-secondary" disabled={busy} onClick={() => setConfirming(false)}>Cancel</button>
             </div>
-          </div>
+          </form>
         ) : (
           <div class="row">
             {detail ? (

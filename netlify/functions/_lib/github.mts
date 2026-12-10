@@ -111,6 +111,20 @@ export class GitHubClient {
     return out;
   }
 
+  /**
+   * True when `sha` is `head` or an ancestor of it, i.e. that commit is on the branch (GET /compare/{sha}...{head}:
+   * "ahead" or "identical"). "behind", "diverged" and 404 (unknown commit) are false.
+   */
+  async isAncestorOrSame(sha: string, head: string): Promise<boolean> {
+    if (!isSha(sha) || !isSha(head)) return false;
+    if (sha === head) return true;
+    const res = await this.call("compare", "GET", `/compare/${sha}...${head}?per_page=1`);
+    if (res.status === 404) return false;
+    if (!res.ok) throw new GitHubError(res.status, "compare");
+    const r = (await res.json()) as { status?: string };
+    return r.status === "ahead" || r.status === "identical";
+  }
+
   /** POST /git/trees (base_tree + inline UTF-8 content; delete = sha:null). */
   async createTree(baseTree: string, entries: { path: string; content?: string; delete?: boolean }[]): Promise<string> {
     const tree = entries.map((e) =>

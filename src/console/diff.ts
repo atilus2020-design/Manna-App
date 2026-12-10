@@ -113,8 +113,26 @@ export function toPatch(files: { path: string; action: string; before: string | 
   return out.join("\n") + "\n";
 }
 
+/**
+ * Invisible and bidirectional control characters (U+200B–U+200F, U+202A–U+202E, U+2066–U+2069): "Trojan Source"
+ * text that displays differently from what is committed. The server refuses them; the UI still shows them.
+ */
+const INVISIBLE = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069]/;
+const INVISIBLE_ALL = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g;
+
+/** Replaces each invisible/bidi control character with a visible `⟦U+XXXX⟧` marker, for display only. */
+export function visible(text: string): string {
+  return text.replace(INVISIBLE_ALL, (c) => `⟦U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}⟧`);
+}
+
+/** Paths whose content runs as code (app or test code): the UI shows a warning banner for these. */
+export function isExecutablePath(path: string): boolean {
+  return /^src\/.+\.tsx?$/i.test(path) || /^tests\//i.test(path);
+}
+
 /** Added lines a reviewer should look at twice (docs/05 §6: new URLs, fetch(, <script, …). */
 const RISKY: { re: RegExp; label: string }[] = [
+  { re: INVISIBLE, label: "invisible/bidi character" },
   { re: /\bhttps?:\/\//i, label: "URL" },
   { re: /\bfetch\s*\(/, label: "fetch(" },
   { re: /<script/i, label: "<script" },

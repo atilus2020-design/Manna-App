@@ -44,6 +44,7 @@
 │  └─ (agent-job.mts, job-status.mts: long-job path, not built yet — see 05 §5)
 ├─ scripts/build-risk-table.mjs  # pulls OFF additives taxonomy (with a real User-Agent)
 ├─ scripts/build-agents-index.mjs # parses .claude/agents/*.md → agents.json
+├─ scripts/hash-console-password.mjs # `npm run console:hash` → CONSOLE_PASSWORD_HASH value
 ├─ .claude/agents/*.md         # the agent team (frontmatter: name, description, model, tools)
 ├─ docs/                       # this folder
 └─ netlify.toml
@@ -53,7 +54,7 @@
 
 ```toml
 [build]
-  command   = "node scripts/build-risk-table.mjs && node scripts/build-agents-index.mjs && npm run build"
+  command   = "node scripts/build-risk-table.mjs && node scripts/build-agents-index.mjs && npm run build && npm run check:secrets"
   publish   = "dist"
   functions = "netlify/functions"
 
@@ -107,8 +108,8 @@ Consequences:
 | `GITHUB_TOKEN` | approve, chat tools (read), proposals | Fine-grained PAT, one repo, Contents: read and write, **no Workflows** (see [05](05-agent-console.md)). Secret, Functions scope, Production only. |
 | `GITHUB_REPO` | approve, chat, agents | `owner/name`, e.g. `atilus2020-design/Manna-App` |
 | `GITHUB_BRANCH` | approve, chat | Default `main` (or `agent-changes` if PR flow is chosen) |
-| `CONSOLE_PASSWORD` | console-login | Console password, at least 12 characters (use a long random passphrase). Compared in constant time. Secret, Functions scope. |
-| `CONSOLE_SESSION_SECRET` | all console functions | 32+ random characters, different from the password; HMAC key for session cookies and CSRF tokens. Rotating it signs everyone out. Secret, Functions scope. |
+| `CONSOLE_PASSWORD_HASH` | console-login, approve (step-up), all console functions (503 if missing) | `scrypt$N$r$p$saltB64$hashB64` (N=2^17, r=8, p=1) from `npm run console:hash`; the plaintext password is never stored. Missing, malformed or weaker parameters → every console endpoint returns 503. Secret, Functions scope. |
+| `CONSOLE_SESSION_SECRET` | all console functions | 32+ random characters; HMAC key for session cookies and CSRF tokens. Sessions are stateless, so rotating it revokes every session at once. Secret, Functions scope. |
 | `CONSOLE_DAILY_CALL_LIMIT` | chat | Max Claude calls per UTC day from the console (every loop step counts), default 200, clamped to [1, 2000]. Not secret. |
 | `OFF_USER_AGENT` | build scripts, any server OFF call | `Manna/1.0 (contact@…)` |
 | `RECIPE_DAILY_LIMIT` | recipe | Max Claude calls (cache misses) per day, default 300. Not secret. |

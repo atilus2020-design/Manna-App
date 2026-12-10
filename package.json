@@ -12,7 +12,8 @@
     "test:e2e": "playwright test --trace off",
     "test:a11y": "playwright test --trace off tests/a11y",
     "test:all": "vitest run && playwright test --trace off",
-    "check:secrets": "! grep -rE \"sk-ant-|github_pat_\" dist"
+    "check:secrets": "test -d dist && ! grep -rE \"sk-ant-|github_pat_|gh[pousr]_[A-Za-z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY\" dist",
+    "console:hash": "node scripts/hash-console-password.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",

@@ -1,8 +1,9 @@
 // POST /api/console/login {password} and POST /api/console/logout (docs/05 §6). Owner: agent-console-engineer.
 //
 // Login: same-origin only, body ≤ 1 KB, attempt reserved atomically in Blobs BEFORE the password is compared
-// (5 per 15 min per IP, then exponential lockout; 100 per hour site-wide), constant-time compare against
-// CONSOLE_PASSWORD, then a signed session cookie (see _lib/auth.mts). Returns { ok, csrf, expiresAt }.
+// (5 per 15 min per IP, IPv6 per /64, then exponential lockout; 100 verifications per hour site-wide), scrypt verify
+// against CONSOLE_PASSWORD_HASH (constant time), then a signed session cookie (see _lib/auth.mts).
+// Returns { ok, csrf, expiresAt }.
 // Logout: session + CSRF, clears the cookie.
 // Status codes: 200, 400, 401 invalid_password, 403 forbidden_origin|csrf_failed, 405, 413, 415,
 //               429 locked (Retry-After) or Netlify rate limit, 503 console_disabled|login_unavailable.
@@ -54,7 +55,7 @@ async function handler(req: Request, context?: Context): Promise<Response> {
     return jsonError(503, "login_unavailable");
   }
 
-  if (!checkPassword(pw)) {
+  if (!(await checkPassword(pw))) {
     console.warn("console login: rejected");
     return jsonError(401, "invalid_password");
   }

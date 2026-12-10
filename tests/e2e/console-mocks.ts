@@ -29,7 +29,8 @@ export const DETAIL = {
 
 export interface ConsoleNet { approveBodies: unknown[]; chatBodies: unknown[]; csrfSeen: string[] }
 
-export async function mockConsole(page: Page): Promise<ConsoleNet> {
+export async function mockConsole(page: Page, opts: { detail?: typeof DETAIL } = {}): Promise<ConsoleNet> {
+  const detail = opts.detail ?? DETAIL;
   const net: ConsoleNet = { approveBodies: [], chatBodies: [], csrfSeen: [] };
   let loggedIn = false;
   const json = (body: unknown, status = 200) => ({ status, contentType: "application/json", body: JSON.stringify(body) });
@@ -59,9 +60,12 @@ export async function mockConsole(page: Page): Promise<ConsoleNet> {
       }));
     }
     if (path === "/api/console/proposals") return route.fulfill(json({ proposals: [PROPOSAL] }));
-    if (path === `/api/console/proposals/${PROPOSAL.id}`) return route.fulfill(json({ proposal: DETAIL }));
+    if (path === `/api/console/proposals/${PROPOSAL.id}`) return route.fulfill(json({ proposal: detail }));
     if (path === `/api/console/proposals/${PROPOSAL.id}/approve`) {
-      net.approveBodies.push(req.postDataJSON());
+      const body = req.postDataJSON() as { contentHash?: string; password?: string };
+      net.approveBodies.push(body);
+      // Step-up: approve needs the console password again (server: same scrypt verify + lockout as login).
+      if (body.password !== "letmein-console") return route.fulfill(json({ error: "invalid_password", message: "That password isn't right. Nothing was committed." }, 401));
       return route.fulfill(json({ status: "committed", commitSha: "e".repeat(40), commitUrl: `https://github.com/acme/manna/commit/${"e".repeat(40)}` }));
     }
     if (path === "/api/console/chat") {

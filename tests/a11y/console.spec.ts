@@ -26,6 +26,20 @@ const states: { name: string; run: (p: Page) => Promise<void> }[] = [
       await expect(card.locator(".diff-risk")).toBeVisible();
       await card.getByRole("button", { name: "Approve…" }).click();
       await expect(card.getByText(/Commit 1 file to main/)).toBeVisible();
+      await expect(card.getByLabel("Console password (required to approve)")).toBeFocused();
+      await expect(card.getByText("This proposal changes code that runs.")).toBeVisible();
+    },
+  },
+  {
+    name: "console confirm with wrong step-up password",
+    run: async (p) => {
+      await signIn(p);
+      const card = p.getByRole("article", { name: PROPOSAL.title });
+      await card.getByRole("button", { name: "Review changes" }).click();
+      await card.getByRole("button", { name: "Approve…" }).click();
+      await card.getByLabel("Console password (required to approve)").fill("nope");
+      await card.getByRole("button", { name: "Commit and redeploy" }).click();
+      await expect(card.getByRole("alert")).toBeVisible();
     },
   },
 ];

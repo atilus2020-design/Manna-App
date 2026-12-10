@@ -1,12 +1,19 @@
 // Path allow-list and content checks for agent proposals (docs/05 §6 "Path allow-list").
 // Enforced at propose time AND again at approve time. Owner: agent-console-engineer; changes need security-expert.
 //
-// ALLOW (case-sensitive prefixes): src/**, public/**, tests/**, docs/**
+// ALLOW (case-sensitive prefixes): src/**, tests/**, docs/**, and public/** only for the static-asset extensions in
+//   PUBLIC_EXTENSIONS (no .js/.html/.css: nothing under public/ may run as code or replace the app shell).
 // DENY (wins; compared case-insensitively so "Docs/OPS/x" or "PUBLIC/_headers" can't slip through):
-//   .claude/**, knowledge/**, netlify/**, netlify.toml, .github/**, scripts/**, package.json,
-//   package-lock.json, vite.config.ts, docs/ops/**, public/_headers, public/_redirects,
-//   any dotfile or dot-directory, *.pem, *.key, .env*, _headers/_redirects anywhere.
-// Paths must be plain relative ASCII: no traversal, no absolute paths, no backslashes, no empty segments.
+//   .claude/**, knowledge/**, netlify/**, netlify.toml, .github/**, scripts/**, package.json, package-lock.json,
+//   vite.config.ts, docs/ops/**, docs/security/**, docs/05-agent-console.md,
+//   the review tool itself and everything that loads it: src/console/**, src/app.tsx, src/main.tsx,
+//   src/lib/router.ts, src/lib/pwa.ts;
+//   public/console*, public/index.html, public/sw.js, public/workbox-*, public/registerSW.js, public/_headers,
+//   public/_redirects;
+//   anywhere: package.json, tsconfig*.json, *.config.*, any dotfile or dot-directory, *.pem, *.key, .env*,
+//   _headers, _redirects.
+// Paths must be plain relative ASCII: no traversal, no absolute paths, no backslashes, no empty segments, and no
+// segment ending in "." (Windows/NTFS strips it, so "src/app.tsx." would alias a denied file on checkout).
 
 export const MAX_FILES = 20;
 export const MAX_FILE_BYTES = 200 * 1024;
@@ -18,13 +25,25 @@ export const MAX_RATIONALE = 4000;
 
 const ALLOW_PREFIXES = ["src/", "public/", "tests/", "docs/"] as const;
 
+/** public/** is static assets only (case-sensitive, lower-case extensions). */
+const PUBLIC_EXTENSIONS = /\.(?:png|svg|ico|webp|jpg|jpeg|json|txt|webmanifest|woff2)$/;
+
 const DENY_PREFIXES = [
-  ".claude/", "knowledge/", "netlify/", ".github/", "scripts/", "docs/ops/", ".git/", ".netlify/", "node_modules/",
+  ".claude/", "knowledge/", "netlify/", ".github/", "scripts/", "docs/ops/", "docs/security/", ".git/", ".netlify/",
+  "node_modules/",
+  // The Agent Console UI and everything that loads it: an agent must not be able to change the review tool.
+  "src/console/",
+  // public/: the app shell, service worker and anything named like the console.
+  "public/console", "public/workbox-",
 ] as const;
 const DENY_EXACT = new Set([
-  "netlify.toml", "package.json", "package-lock.json", "vite.config.ts", "public/_headers", "public/_redirects",
+  "netlify.toml", "package.json", "package-lock.json", "vite.config.ts",
+  "docs/05-agent-console.md",
+  "src/app.tsx", "src/main.tsx", "src/lib/router.ts", "src/lib/pwa.ts",
+  "public/_headers", "public/_redirects", "public/index.html", "public/sw.js", "public/registersw.js",
 ]);
-const DENY_BASENAME = /^(?:_headers|_redirects|\.env.*|.*\.pem|.*\.key|.*\.p12|.*\.pfx)$/;
+const DENY_BASENAME =
+  /^(?:_headers|_redirects|\.env.*|.*\.pem|.*\.key|.*\.p12|.*\.pfx|package\.json|package-lock\.json|tsconfig.*\.json|.+\.config\..+)$/;
 
 /** Each segment: starts with an ASCII letter, digit or underscore; then letters, digits, `.`, `_`, `-`. */
 const SEGMENT = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
@@ -47,6 +66,7 @@ export function checkSafePath(raw: unknown): PathCheck {
     if (s === "") return { ok: false, reason: "empty path segment" };
     if (s === "." || s === "..") return { ok: false, reason: "path traversal is not allowed" };
     if (s.startsWith(".")) return { ok: false, reason: "dotfiles are not allowed" };
+    if (s.endsWith(".")) return { ok: false, reason: "path segments must not end with a dot" };
     if (!SEGMENT.test(s)) return { ok: false, reason: "path contains disallowed characters" };
   }
   return { ok: true, path: p };
@@ -64,6 +84,9 @@ export function checkWritePath(raw: unknown): PathCheck {
   if (DENY_BASENAME.test(base)) return { ok: false, reason: `${p} is a protected file name` };
   if (!ALLOW_PREFIXES.some((a) => p.startsWith(a))) {
     return { ok: false, reason: `${p} is outside the agent write allow-list (src/, public/, tests/, docs/)` };
+  }
+  if (p.startsWith("public/") && !PUBLIC_EXTENSIONS.test(p)) {
+    return { ok: false, reason: `${p}: public/ only accepts static assets (png, svg, ico, webp, jpg, jpeg, json, txt, webmanifest, woff2)` };
   }
   return { ok: true, path: p };
 }
@@ -96,6 +119,19 @@ export const SECRET_PATTERNS: readonly RegExp[] = [
   /\bnfp_[A-Za-z0-9]{20,}/,
 ];
 
+/**
+ * Bidi embeddings/overrides (U+202A–U+202E), bidi isolates (U+2066–U+2069) and zero-width / direction marks
+ * (U+200B–U+200F): they make the reviewed diff read differently from what is committed ("Trojan Source").
+ */
+export const INVISIBLE_CHARS = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069]/;
+
+export function containsInvisible(text: string): boolean {
+  return INVISIBLE_CHARS.test(text);
+}
+
+/** Lines that would imitate approve's commit trailers (Agent:, Proposal:, Approved-by:). */
+export const TRAILER_LINE = /^\s*(Agent|Proposal|Approved-by)\s*:/im;
+
 export function containsSecret(text: string): boolean {
   return SECRET_PATTERNS.some((re) => re.test(text));
 }
@@ -113,6 +149,9 @@ export function checkContent(path: string, content: unknown): ContentCheck {
   if (typeof content !== "string") return { ok: false, reason: `${path}: content must be a string` };
   if (LONE_SURROGATE.test(content)) return { ok: false, reason: `${path}: content is not valid UTF-8 text` };
   if (content.includes("\u0000")) return { ok: false, reason: `${path}: binary content is not allowed` };
+  if (containsInvisible(content)) {
+    return { ok: false, reason: `${path}: content contains invisible or bidirectional control characters (U+200B–U+200F, U+202A–U+202E, U+2066–U+2069)` };
+  }
   if (utf8Bytes(content) > MAX_FILE_BYTES) return { ok: false, reason: `${path}: file is larger than 200 KB` };
   if (containsSecret(content)) return { ok: false, reason: `${path}: content looks like it contains a secret` };
   if (path.toLowerCase().endsWith(".json")) {
@@ -160,6 +199,13 @@ function multiLine(v: unknown, max: number): string | undefined {
 export function validateProposal(raw: unknown): ProposalCheck {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, reason: "proposal must be an object" };
   const r = raw as Record<string, unknown>;
+  // Checked on the raw strings, before normalisation, so nothing is hidden by trimming or slicing.
+  if ((typeof r.title === "string" && containsInvisible(r.title)) || (typeof r.rationale === "string" && containsInvisible(r.rationale))) {
+    return { ok: false, reason: "title or rationale contains invisible or bidirectional control characters" };
+  }
+  if ((typeof r.title === "string" && TRAILER_LINE.test(r.title)) || (typeof r.rationale === "string" && TRAILER_LINE.test(r.rationale))) {
+    return { ok: false, reason: "title or rationale must not contain lines starting with Agent:, Proposal: or Approved-by:" };
+  }
   const title = oneLine(r.title, MAX_TITLE);
   if (!title) return { ok: false, reason: "title is required" };
   const rationale = multiLine(r.rationale, MAX_RATIONALE);

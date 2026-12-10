@@ -1,5 +1,6 @@
 // Shared test doubles for the Agent Console functions: in-memory Blobs store with etags and conditional writes,
 // env setup, signed-session requests, and a scripted GitHub fetch.
+import { scryptSync } from "node:crypto";
 import { vi } from "vitest";
 import { csrfFor, createSession, signSession, COOKIE_NAME } from "../../netlify/functions/_lib/auth.mts";
 
@@ -7,9 +8,16 @@ export const ORIGIN = "https://manna.example";
 export const PASSWORD = "correct horse battery staple";
 export const SECRET = "s".repeat(40) + "-session-secret";
 
+/** CONSOLE_PASSWORD_HASH for PASSWORD, in the production format and parameters (N=2^17, r=8, p=1). */
+export function scryptHash(password: string, salt = Buffer.from("manna-test-salt!")): string {
+  const dk = scryptSync(password.normalize("NFC"), salt, 32, { N: 2 ** 17, r: 8, p: 1, maxmem: 256 * 1024 * 1024 });
+  return ["scrypt", 2 ** 17, 8, 1, salt.toString("base64url"), dk.toString("base64url")].join("$");
+}
+export const PASSWORD_HASH = scryptHash(PASSWORD);
+
 export function setConsoleEnv(extra: Record<string, string | undefined> = {}) {
   const env: Record<string, string | undefined> = {
-    CONSOLE_PASSWORD: PASSWORD,
+    CONSOLE_PASSWORD_HASH: PASSWORD_HASH,
     CONSOLE_SESSION_SECRET: SECRET,
     GITHUB_TOKEN: "test-token-not-a-secret",
     GITHUB_REPO: "acme/manna",
