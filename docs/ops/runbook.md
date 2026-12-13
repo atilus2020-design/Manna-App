@@ -36,6 +36,17 @@ The console and GitHub access only switch on when Netlify's `CONTEXT` is `produc
 
 `JOB_RUNNER_SECRET` is only needed once the background-job path (docs/05 §5) is built; it is not used yet.
 
+Supabase variables (planned, [ADR 0005](../adr/0005-supabase-auth-and-roles.md); set them when the auth build starts, per §11):
+
+| Name | Secret | Scope | Used by | Notes |
+|---|---|---|---|---|
+| `SUPABASE_URL` | No | Functions | every function (`requireRole`) | `https://<project-ref>.supabase.co` of the **production** project. Previews get the **dev** project's URL. |
+| `SUPABASE_PUBLISHABLE_KEY` | No | Functions | every function | `sb_publishable_…`. Public by design. |
+| `VITE_SUPABASE_URL` | No | Builds | browser bundle | Same value as `SUPABASE_URL` for that context. |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | No | Builds | browser bundle | Same value as `SUPABASE_PUBLISHABLE_KEY`. |
+
+**Never** put a Supabase secret key (`sb_secret_…`) or the legacy `service_role` key in Netlify, in `.env` files, in the repo or in chat. Manna doesn't need one. If one is ever exposed, roll it in the Supabase dashboard (API keys) at once and tell `security-expert`. `check:secrets` will fail the build on `sb_secret_` once the auth build lands (build plan A7).
+
 **Required hardening (security review S1):**
 - `ANTHROPIC_API_KEY` is scoped to the **Production** deploy context only, marked secret, Functions scope. Deploy Previews and branch deploys must not have it, so a PR cannot spend credits or read production data.
 - Site configuration → Environment variables → fork-PR policy for sensitive variables: **Require approval**.
@@ -149,3 +160,51 @@ curl -i http://localhost:8888/api/recipe \
 ```
 
 `netlify dev` emulates Blobs locally (data under `.netlify/`), so the second identical call should return `"cached": true`. Unit tests mock Claude and Blobs: `npx vitest run tests/recipe-fn.test.ts`.
+
+## 11. Supabase Auth: project set-up, first super_admin, incidents (planned, ADR 0005)
+
+Owner: `supabase-auth-engineer` with `netlify-engineer`. Do these steps from the live Supabase and Google docs (the links are in `knowledge/supabase-auth-engineer/docs/`). Some dashboard labels here are from memory and marked "(re-check)".
+
+**Projects.** Two Supabase projects: `manna-prod` (production only) and `manna-dev` (local dev and Deploy Previews). Each has its own Google OAuth client. Nothing from prod goes into preview env vars.
+
+**Auth settings (each project):**
+1. Authentication → Providers → **Email**: enabled, **Confirm email ON**, minimum password length ≥ 10, leaked-password protection on if the plan offers it (re-check).
+2. Authentication → Providers → **Google**: enabled, with the Client ID and Client secret from Google Cloud (below). The Google client secret is entered **only** here.
+3. Authentication → URL Configuration (re-check):
+   - **Site URL**: the production origin (dev project: `http://localhost:8888`).
+   - **Redirect URLs**: exact entries only: `https://<site>/auth/callback` and `https://<site>/auth/reset`.
+   - Production project: **no wildcards**.
+   - Dev project only: the preview pattern for **this site's** name, e.g. `https://deploy-preview-*--<site-name>.netlify.app/auth/**`, after checking the wildcard rules on the redirect-URLs page.
+4. Project Settings → **JWT signing keys**: use an **asymmetric** key (ES256 preferred). The functions verify locally with the JWKS and refuse HS256. Access-token expiry: shorter than the 1 h default if practical, e.g. 15–30 min (re-check the setting name).
+5. Refresh-token rotation and reuse detection: on (re-check).
+6. **Custom SMTP** before launch: the built-in mailer is rate-limited and meant for testing (re-check).
+7. Email templates: confirm-signup and reset-password links must work with the PKCE flow (re-check the template variables on the PKCE page).
+8. API keys: copy the **publishable** key only. Don't create a secret key for Manna.
+
+**Google Cloud (each project, once):**
+1. OAuth consent screen: app "Manna", scopes `openid`, `email`, `profile` only.
+2. Credentials → Create OAuth client ID → **Web application**.
+   - Authorized JavaScript origins: the site origin.
+   - Authorized redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback` (exactly as Supabase shows it on the Google provider page).
+3. Paste the Client ID and secret into Supabase (step 2 above). Never store the Google secret in Netlify or git.
+
+**Database:** apply `supabase/migrations-draft/20261213120000_profiles_and_roles.sql` via the Supabase CLI once it is moved to `supabase/migrations/` (build plan A2). Check: Table editor → `profiles` shows RLS enabled with one SELECT policy.
+
+**Assign the first `super_admin`** (only path; nothing in the app can do it):
+1. The owner signs up in the app with their own email (or Google) and confirms the email.
+2. Supabase dashboard → SQL Editor (runs as `postgres`):
+   ```sql
+   update public.profiles set role = 'super_admin'
+   where id = (select id from auth.users where email = '<owner email>');
+   select p.role, u.email from public.profiles p join auth.users u on u.id = p.id where p.role = 'super_admin';
+   ```
+3. The next request from that account reaches `/console` (the role is read fresh; no re-login needed).
+4. Record who was promoted, when and by whom in the ops log. Keep the number of `super_admin` accounts minimal. A second admin triggers PR mode (ADR 0003).
+
+**Demote or lock out (incident):**
+1. Demote: `update public.profiles set role = 'user' where id = '<uuid>';`. This takes effect on the very next function call.
+2. End sessions: dashboard → Authentication → Users → the user → sign out / delete sessions (re-check the label), or delete the user.
+3. If the account could have approved anything: check the console audit log (§9) and recent commits; rotate `CONSOLE_PASSWORD_HASH` (§4).
+
+**Kill switch for the console** (unchanged): unset `CONSOLE_PASSWORD_HASH` and/or revoke `GITHUB_TOKEN`, then redeploy.
+

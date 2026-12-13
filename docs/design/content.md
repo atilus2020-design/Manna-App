@@ -185,11 +185,11 @@ When a product both **contains** one allergen and **may contain** another, the t
 | Skip | "Skip for now" |
 | Footnote | "You can change this any time in Settings." |
 | Settings h1 | "Settings" |
-| Sections | "Your allergies", "Diet", "About the data", "Install Manna", "Your data" |
+| Sections | "Your allergies", "Diet", "About the data", "Install Manna", "Account", "Your data" |
 | Selected count | "Selected: {n}" / "No allergies selected. You'll see the allergens each product lists, without a personal verdict." |
 | Saved (SR) | "Saved" |
 | Diet toggles | "Vegan", "Vegetarian" |
-| Privacy | "Everything stays on this phone. No account." |
+| Privacy | "Your allergies and history stay on this phone." (changed by ADR 0005: accounts now exist, for recipes and admins only) |
 | Clear history dialog | Title "Clear all history?" · Body "This removes saved products from this phone. Your allergy settings stay." · "Clear history" / "Cancel" |
 | Reset dialog | Title "Reset Manna?" · Body "This removes your allergies, history and compare list from this phone." · "Reset everything" / "Cancel" |
 
@@ -222,3 +222,48 @@ When a product both **contains** one allergen and **may contain** another, the t
 | Additive data date | "Additive data as of {date}" |
 | Recipe | "Suggested by AI. Review before cooking." + "Check every ingredient label for your allergens. Not medical advice." |
 | Report | "Report a problem" → OFF product page edit link |
+
+## 11. Account and sign-in (ADR 0005, flows §9)
+
+Tone: calm, short, no blame, never reveals whether an email has an account.
+
+| Key | Text |
+|---|---|
+| `auth.register.title` | Create your account |
+| `auth.register.why` | An account lets you make healthier recipes. Your allergies stay on this phone. |
+| `auth.google` | Continue with Google |
+| `auth.or` | or |
+| `auth.email.label` | Email |
+| `auth.password.label` | Password |
+| `auth.password.hint` | At least 10 characters |
+| `auth.password.show` | Show password |
+| `auth.register.submit` | Create account |
+| `auth.register.sent.title` | Check your email |
+| `auth.register.sent.body` | We sent a link to {email}. Open it on this phone to finish. |
+| `auth.signin.title` | Sign in |
+| `auth.signin.submit` | Sign in |
+| `auth.signin.forgot` | Forgot password? |
+| `auth.signin.wrong` | That email and password don't match. Try again or reset your password. |
+| `auth.signin.unconfirmed` | Confirm your email first. We can send the link again. |
+| `auth.tooMany` | Too many tries. Wait a minute, then try again. |
+| `auth.network` | We couldn't reach the sign-in service. Check your connection and try again. |
+| `auth.google.failed` | Google sign-in didn't finish. Try again or use your email. |
+| `auth.callback.busy` | Signing you in… |
+| `auth.forgot.title` | Reset your password |
+| `auth.forgot.submit` | Send reset link |
+| `auth.forgot.sent` | If an account exists for {email}, we sent a link. It works once and expires soon. |
+| `auth.reset.title` | Choose a new password |
+| `auth.reset.submit` | Save password |
+| `auth.reset.done` | Password changed. You're signed in. |
+| `auth.reset.expired` | This link has expired. Request a new one. |
+| `auth.password.rejected` | Choose a different password. This one is too common or has appeared in a data breach. |
+| `auth.session.ended` | Your session ended. Sign in again to continue. |
+| `auth.recipe.gate` | Sign in to make a recipe |
+| `auth.settings.signedOut` | Sign in to make healthier recipes. |
+| `auth.settings.signedIn` | Signed in as {email} |
+| `auth.logout` | Log out |
+| `auth.logoutAll` | Log out on all devices |
+| `auth.notAvailable.title` | Not available |
+| `auth.notAvailable.body` | This area is for Manna administrators. |
+| `auth.delete` | Email us to delete your account |
+

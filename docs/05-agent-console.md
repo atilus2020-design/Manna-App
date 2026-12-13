@@ -178,6 +178,13 @@ GET  /api/console/jobs/:id  (normal fn)  → returns jobs/<id> (strong consisten
 
 ## 6. Security checklist
 
+> **Planned change ([ADR 0005](adr/0005-supabase-auth-and-roles.md), not built yet).** The password login and cookie session below will be replaced by Supabase Auth.
+> - Every console function first runs `requireRole(req, cfg, ["super_admin"])`: Bearer access token, verified against the project JWKS with pinned issuer, audience and algorithms, then the role read fresh from `profiles` through RLS, failing closed.
+> - The `/console` route and the Agents entry render only for `super_admin`. That is UX; the functions enforce it.
+> - `console-login`, the `__Host-manna_console` cookie, the CSRF token and `CONSOLE_SESSION_SECRET` are retired.
+> - **Approve keeps the step-up password** and adds a server-side `/auth/v1/user` check.
+> - Threats and tests: [security/threat-model.md](security/threat-model.md). Until the switch ships, the checklist below describes production.
+
 **Access gate**
 - [x] `/console` and `/api/console/*` require a session. Login is `POST /api/console/login {password}`, verified against **`CONSOLE_PASSWORD_HASH`** = `scrypt$N$r$p$saltB64$hashB64` (N=2^17, r=8, p=1, maxmem 256 MiB; input capped at 1 KB; scrypt always runs; `timingSafeEqual`). No plaintext password is configured anywhere; `npm run console:hash` (`scripts/hash-console-password.mjs`, reads the password without echo) prints the value. A missing or malformed hash, or one weaker than N=2^17/r=8, makes every console endpoint return 503.
 - [x] Session = HMAC-signed cookie `__Host-manna_console` (`CONSOLE_SESSION_SECRET`, ≥ 32 chars, separate from the password) with `HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=2h`. Sessions are stateless, so **rotating `CONSOLE_SESSION_SECRET` revokes every session at once** (the way to sign everyone out).
@@ -201,7 +208,8 @@ GET  /api/console/jobs/:id  (normal fn)  → returns jobs/<id> (strong consisten
 ```
 ALLOW (case-sensitive): src/**, docs/**, tests/**,
        public/** only with extension png|svg|ico|webp|jpg|jpeg|json|txt|webmanifest|woff2
-DENY (wins; case-insensitive): .claude/**, knowledge/**, .github/**, netlify/**, netlify.toml, scripts/**,
+DENY (wins; case-insensitive): .claude/**, knowledge/**, .github/**, netlify/**, netlify.toml, scripts/**, supabase/**,
+       src/lib/auth/**, src/features/auth/** (ADR 0005: sign-in and role code),
        package.json, package-lock.json, vite.config.ts, docs/ops/**, docs/security/**, docs/05-agent-console.md,
        the review tool and what loads it: src/console/**, src/app.tsx, src/main.tsx, src/lib/router.ts, src/lib/pwa.ts,
        public/console*, public/index.html, public/sw.js, public/workbox-*, public/registerSW.js,

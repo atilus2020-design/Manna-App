@@ -4,8 +4,8 @@
 
 1. **Static first.** The scanner, allergy checker, nutrition compare and chemical-risk checker run entirely in the browser, against the OFF API and bundled data. They work offline after the first visit.
 2. **Functions only for secrets and shared state.** These are Claude calls (recipes, the Agent Console), GitHub writes, and anything needing Netlify Blobs.
-3. **No accounts.** User data never leaves the device. The Agent Console is admin-only, behind a password gate.
-4. **No secret ever reaches the browser.** Keys live in Netlify environment variables, read only inside functions.
+3. **Accounts only for server features** ([ADR 0005](adr/0005-supabase-auth-and-roles.md), designed, not built). Scanning, allergy, compare and history need no account, and that data never leaves the device. Sign-in (email/password or Google) uses Supabase Auth. Every Netlify Function verifies the access token and the user's role on every request. The Agent Console is for the `super_admin` role only. Until ADR 0005 ships, the console is behind the password gate in [05](05-agent-console.md) §6.
+4. **No secret ever reaches the browser.** Keys live in Netlify environment variables, read only inside functions. Supabase is used with the project URL and the **publishable** key only; no Supabase secret or `service_role` key exists anywhere.
 
 ## 2. Stack (recommendation)
 
@@ -19,6 +19,7 @@
 | Functions | Netlify Functions (TypeScript, `.mts`, modern `Request`/`Response` API) | Same repo, same deploy, deploy previews |
 | Server state | **Netlify Blobs** (`@netlify/blobs`) | Agent job state, recipe cache, rate-limit counters |
 | LLM | Claude Messages API via `@anthropic-ai/sdk`, called **only** from functions | Key stays on the server |
+| Auth (planned, ADR 0005) | **Supabase Auth** via `@supabase/supabase-js` (browser, PKCE); `jose` JWKS verification in functions; `public.profiles.role` with RLS | Managed service, no server of ours; publishable key only |
 | Tests | Vitest, Playwright, axe-core, Lighthouse CI | See [06](06-testing-and-accessibility.md) |
 
 ## 3. Repository layout
@@ -41,10 +42,12 @@
 │  ├─ proposals.mts            # GET  /api/console/proposals[/:id], POST …/:id/reject
 │  ├─ approve.mts              # POST /api/console/proposals/:id/approve → GitHub commit
 │  ├─ _lib/                    # auth, models, tools, allow-list, GitHub client, console Blobs store
+│  │  └─ supabase-auth.mts     # (planned, ADR 0005) requireRole(): JWT via JWKS + fresh role from profiles
 │  └─ (agent-job.mts, job-status.mts: long-job path, not built yet — see 05 §5)
 ├─ scripts/build-risk-table.mjs  # pulls OFF additives taxonomy (with a real User-Agent)
 ├─ scripts/build-agents-index.mjs # parses .claude/agents/*.md → agents.json
 ├─ scripts/hash-console-password.mjs # `npm run console:hash` → CONSOLE_PASSWORD_HASH value
+├─ supabase/migrations-draft/  # (ADR 0005) profiles + RLS + role guard; moves to supabase/migrations/ at build
 ├─ .claude/agents/*.md         # the agent team (frontmatter: name, description, model, tools)
 ├─ docs/                       # this folder
 └─ netlify.toml
@@ -67,6 +70,7 @@ default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsa
 ```
 
 - `connect-src` lists only `'self'` and the OFF production hosts. This is what stops the browser from calling Claude or GitHub directly (ADR [0001](adr/0001-off-in-browser-secrets-in-functions.md)).
+- **Planned (ADR 0005):** add the Supabase project origin `https://<project-ref>.supabase.co` to `connect-src`. Google sign-in is a top-level navigation (to Supabase, then Google, then back), so it needs no CSP entry; `form-action 'self'` is unaffected.
 - **The OFF staging host `world.openfoodfacts.net` is not in the CSP**, so staging (docs/01 §4.7) works only under `vite dev`, which doesn't apply Netlify headers. Deploy Previews and production can reach only the production OFF host.
 
 ## 5. Netlify facts that shape the design (verified in Netlify docs, Dec 2026)
@@ -96,11 +100,14 @@ Consequences:
 | `GITHUB_REPO` | approve, chat, agents | `owner/name`, e.g. `atilus2020-design/Manna-App` |
 | `GITHUB_BRANCH` | approve, chat | Default `main` (or `agent-changes` if PR flow is chosen) |
 | `CONSOLE_PASSWORD_HASH` | console-login, approve (step-up), all console functions (503 if missing) | `scrypt$N$r$p$saltB64$hashB64` (N=2^17, r=8, p=1) from `npm run console:hash`; the plaintext password is never stored. Missing, malformed or weaker parameters → every console endpoint returns 503. Secret, Functions scope, Production only. |
-| `CONSOLE_SESSION_SECRET` | all console functions | 32+ random characters; HMAC key for session cookies and CSRF tokens. Sessions are stateless, so rotating it revokes every session at once. Secret, Functions scope, Production only. |
+| `CONSOLE_SESSION_SECRET` | all console functions (**retired by ADR 0005** once the Supabase guard ships) | 32+ random characters; HMAC key for session cookies and CSRF tokens. Sessions are stateless, so rotating it revokes every session at once. Secret, Functions scope, Production only. |
 | `CONSOLE_DAILY_CALL_LIMIT` | chat | Max Claude calls per UTC day from the console (every loop step counts), default 200, clamped to [1, 2000]. Not secret. |
 | `OFF_USER_AGENT` | build scripts, any server OFF call | `Manna/1.0 (contact@…)` |
 | `RECIPE_DAILY_LIMIT` | recipe | Max Claude calls (cache misses) per UTC day, default 300, clamped to [1, 5000]. Not secret. |
 | `RECIPE_OFF_DAILY_LIMIT` | recipe | Max server-side Open Food Facts lookups (cache misses, found or not) per UTC day, default 1000, clamped to [1, 10000]. Stops a script from using our IPs and User-Agent to flood OFF. Not secret. |
+| `SUPABASE_URL` | every function (planned, ADR 0005) | `https://<project-ref>.supabase.co`. **Not secret.** Used for the JWKS, the issuer check and the role lookup. |
+| `SUPABASE_PUBLISHABLE_KEY` | every function (planned) | `sb_publishable_…`. **Not secret** (it is in the browser bundle too). Sent as `apikey` on the role lookup. **Never** set a `sb_secret_…` or `service_role` key anywhere. |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | browser bundle (planned) | The same two public values for supabase-js. The `VITE_` prefix is correct here only because they are public. |
 | `CONTEXT` | console, GitHub, recipe/console stores | **Set by Netlify; never set it yourself.** The console and GitHub access are switched off in code unless it is `production` (or `dev` under `netlify dev`), so a secret mis-scoped to "All contexts" still can't enable them on a Deploy Preview. Production uses the site-wide Blobs stores; other contexts use per-deploy stores. |
 
 ## 7. Request flows

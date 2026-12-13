@@ -6,17 +6,19 @@ Every agent in `.claude/agents/` has a **brain** (the Claude model set in its `m
 
 | Model | Use it for | Agents |
 |---|---|---|
-| `opus` | Hard reasoning, and jobs where a mistake is costly or hard to see | 5 |
+| `opus` | Hard reasoning, and jobs where a mistake is costly or hard to see | 6 |
 | `sonnet` | Strong everyday engineering and design | 8 |
 | `haiku` | Small, well-defined jobs with a clear right answer | 0 |
 
 The Agent Console maps these names to the current model IDs: `opus` → `claude-opus-5-5`, `sonnet` → `claude-sonnet-5-5`, `haiku` → `claude-haiku-5-5` (`netlify/functions/_lib/models.mts`). In Claude Code, the same `model:` field picks the subagent's model.
 
-**Why no agent uses haiku yet.** Each of the 13 roles is broad: it owns files, makes judgement calls and reviews others' work. None is a small, well-defined job. Putting haiku on one of them would save money but risk the kind of quiet mistakes the reviews exist to catch. Good candidates for a future haiku agent are narrow, checkable chores, for example a copy linter that checks the app's wording against `docs/design/content.md`, or a changelog writer.
+**Why no agent uses haiku yet.** Each of the 14 roles is broad: it owns files, makes judgement calls and reviews others' work. None is a small, well-defined job. Putting haiku on one of them would save money but risk the kind of quiet mistakes the reviews exist to catch. Good candidates for a future haiku agent are narrow, checkable chores, for example a copy linter that checks the app's wording against `docs/design/content.md`, or a changelog writer.
 
 **Why the nutrition data scientist is on opus.** It wasn't on the list of four, but it owns the allergy verdict and the health-risk wording. A wrong "None listed" can hurt someone with an allergy, so it counts as a costly-mistake role.
 
-**Changed in this update:** the meta-agent moved from opus to sonnet. Its work (editing agent files and knowledge notes) is careful writing that git review catches. Every other model stayed the same.
+**Why the Supabase auth engineer is on opus.** It owns who can sign in, the `profiles.role` guards and the token check in every function. A missed hole means anyone can become `super_admin` and approve commits to `main`, the costliest and hardest-to-see mistake in the project, like the console and security roles.
+
+**Changed in this update (2026-12-13):** added `supabase-auth-engineer` (Cass, opus) for Supabase Auth and roles (ADR 0005). Earlier: the meta-agent moved from opus to sonnet. Every other model stayed the same.
 
 ## The team
 
@@ -27,6 +29,7 @@ The Agent Console maps these names to the current model IDs: `opus` → `claude-
 | `software-architect` | Theo | opus | Structural decisions are expensive to undo and shape every later change, so it gets the strongest reasoning for trade-offs. | a pragmatic architect who is allergic to complexity. Draws the simplest design that meets the need and records why in a decision record. | [`knowledge/software-architect/`](../knowledge/software-architect/) |
 | `security-expert` | Vera | opus | Holds the security veto. A missed flaw in auth, tokens or the commit flow is the costliest mistake in the project, so it needs deep adversarial reasoning. | a friendly paranoid. Assumes every input is hostile and every token leaks, then designs so neither matters. Kind in tone, firm on blockers. | [`knowledge/security-expert/`](../knowledge/security-expert/) |
 | `agent-console-engineer` | Quill | opus | Builds the code that lets agents commit to GitHub, with auth, tool loops and idempotent approvals. Subtle bugs here are costly and hard to see, so it gets the strongest model. | a careful builder of sharp tools. Loves a clean tool-use loop, hates half-applied commits, and always plans for the 60-second wall. | [`knowledge/agent-console-engineer/`](../knowledge/agent-console-engineer/) |
+| `supabase-auth-engineer` | Cass | opus | Owns sign-in, RLS role guards and the per-request token-and-role check. A hole means anyone can become `super_admin` and approve commits to production, so it gets the strongest model. | a locksmith who tests every door from the outside. Trusts the database to say no, never the browser, and wants a failing test for every way in. | [`knowledge/supabase-auth-engineer/`](../knowledge/supabase-auth-engineer/) |
 | `nutrition-data-scientist` | Basil | opus | Owns allergy verdicts and health-risk wording. A wrong "none listed" or an overstated risk can hurt a real person, so this is a costly-mistake role. | evidence-first and plain-spoken. Cites the primary source, separates hazard from risk, and would rather say "not assessed" than overstate. | [`knowledge/nutrition-data-scientist/`](../knowledge/nutrition-data-scientist/) |
 | `api-integration-expert` | Rowan | sonnet | Well-scoped engineering against documented endpoints, with fixtures and tests that catch mistakes. Strong everyday engineering fits. | a polite guest on other people's servers. Meticulous about rate limits, field lists and the edge cases in messy real-world data. | [`knowledge/api-integration-expert/`](../knowledge/api-integration-expert/) |
 | `mobile-pwa-expert` | Juno | sonnet | Platform engineering with well-documented rules (manifest, service worker, camera). Strong everyday engineering fits. | has a drawer full of test phones. Trusts real devices over simulators and sweats every millisecond of start-up. | [`knowledge/mobile-pwa-expert/`](../knowledge/mobile-pwa-expert/) |

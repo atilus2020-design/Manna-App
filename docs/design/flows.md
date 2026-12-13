@@ -1,7 +1,7 @@
 # Manna — user flows and information architecture
 
 > Owner: **Wren** (`ux-designer-apple-hig`). Visuals: [visual-language.md](visual-language.md). Words: [content.md](content.md).
-> Scope: the food PWA only. The admin Agent Console is out of scope for this pass.
+> Scope: the food PWA, plus sign-in, register and password reset (§9, ADR 0005). The Agent Console screens themselves are out of scope; §9 covers only how a `super_admin` reaches them.
 > Source docs: [02 use case and scoring](../02-use-case-and-scoring.md), [03 PWA](../03-pwa-installability.md), [06 testing and accessibility](../06-testing-and-accessibility.md). Types: `src/types.ts`.
 
 Design question for every screen: *a stressed parent in a busy aisle, one thumb, two seconds. What do they need to know right now?*
@@ -14,7 +14,7 @@ Design question for every screen: *a stressed parent in a busy aisle, one thumb,
 2. **Never claim certainty.** No "safe". Every result carries "Always check the package label" and the Open Food Facts attribution.
 3. **No dead ends.** Every error state offers a next action, and manual barcode entry is always on the Scan screen.
 4. **One hand.** Primary actions sit in the bottom half of the screen. Touch targets are at least 44 × 44 CSS px for primary actions and never below 24 × 24.
-5. **No account, nothing leaves the device** except product lookups to Open Food Facts and the optional recipe request.
+5. **No account needed to scan.** Allergies and history stay on the device. Sign-in (§9) is asked for only when a feature needs our server: the recipe, and the Agent Console for `super_admin`. Product lookups go to Open Food Facts.
 
 ---
 
@@ -31,6 +31,8 @@ App shell
 │   └── Sheets: "How is this calculated?", Additive detail, Nutrition detail
 ├── Recipe         (route /product/:code/recipe; pushed from Result)
 ├── First-run setup (sheet over Scan, first launch only)
+├── Account        (routes /auth/sign-in, /auth/register, /auth/forgot, /auth/reset, /auth/callback; pushed, see §9)
+├── Agents         (route /console; only rendered for role super_admin, entry in Settings → Account)
 └── Global banners: Offline, Update available, Install hint (iOS) / Install button
 ```
 
@@ -286,8 +288,9 @@ Rows in order: Your allergens (verdict, icon + text) · Manna score · Nutri-Sco
 2. **Diet** (`h2`): toggle switches "Vegan", "Vegetarian" (`role="switch"` or checkbox).
 3. **About the data** (`h2`): "Data from Open Food Facts (ODbL)" link; "Additive risk data as of {date}"; "How the Manna score works" (opens sheet).
 4. **Install Manna** (`h2`, only when not installed): Android → "Install" button (`beforeinstallprompt`); iOS → instructions "Tap Share, then Add to Home Screen".
-5. **Your data** (`h2`): "Everything stays on this phone. No account." · "Clear history" · "Reset everything" (confirm).
-6. Footer: version, "Not medical advice".
+5. **Account** (`h2`, §9.6): signed out → "Sign in" / "Create account"; signed in → email, "Log out", "Log out on all devices"; `super_admin` only → "Agents" row.
+6. **Your data** (`h2`): "Your allergies and history stay on this phone." · "Clear history" · "Reset everything" (confirm).
+7. Footer: version, "Not medical advice".
 
 **States:** none-selected ("No allergies selected. You'll see the allergens each product lists, without a personal verdict."); reset confirm dialog; storage unavailable (private mode): "Settings can't be saved in this browser mode."
 
@@ -340,3 +343,71 @@ Banners never cover the verdict and never take focus automatically.
 - [ ] `prefers-reduced-transparency` and `prefers-contrast: more`: glass becomes opaque, borders strengthen.
 - [ ] axe-core: zero serious/critical violations in every state listed above (each state must be reachable in e2e via fixtures).
 - [ ] Manual entry on Scan is never hidden or collapsed. At 200 % zoom it may sit below the fold, so the camera viewport shrinks to at most 50 % of the viewport height there (`max-height: 50dvh`), and every camera error state has a "Type a barcode instead" button that moves focus to the input.
+
+---
+
+## 9. Account: register, sign in, forgot password, sign out (ADR 0005)
+
+Owner: Wren. Auth calls: `supabase-auth-engineer`. Visuals: Sable (reuse existing form, button and sheet components; no new tokens unless needed). Build: `frontend-engineer` in `src/features/auth/**`. Copy: [content.md](content.md) §11.
+
+**Principles for these screens**
+- Sign-in is never a wall in front of scanning. It appears only when a feature needs it (§9.5), and Back always returns to where the person was.
+- One primary action per screen, in the bottom half. Google sits **above** email ("Continue with Google" is one tap; email needs typing), separated by an "or" divider.
+- Messages never reveal whether an email has an account (security T8).
+- Password managers and autofill must work: real `<form>`, `<label>`s, `autocomplete` (`email`, `current-password`, `new-password`), `type="email"`, no paste blocking, a show/hide password toggle (a button with `aria-pressed`).
+
+### 9.1 Register (`/auth/register`)
+**Content order:** `h1` "Create your account" → one line on why ("An account lets you make healthier recipes. Your allergies stay on this phone.") → **Continue with Google** → "or" → Email → Password (hint: "At least 10 characters") → [Create account] → "Already have an account? Sign in" link.
+
+| State | UI |
+|---|---|
+| Submitting | button shows progress, `aria-busy`, fields read-only |
+| Sent | replace form with `h2` "Check your email" + "We sent a link to {email}. Open it on this phone to finish." + [Resend] (after 60 s) + "Wrong email? Start again". Focus to the h2 |
+| Invalid email / password too short | inline error under the field, linked with `aria-describedby`, `aria-invalid="true"`; focus to the first invalid field; an error summary at the top for more than one |
+| Weak / leaked password (server) | "Choose a different password. This one is too common or has appeared in a data breach." |
+| Network / server error | "We couldn't reach the sign-in service. Check your connection and try again." [Try again] |
+
+An existing email gets the same "Check your email" screen (no "already registered" message).
+
+### 9.2 Sign in (`/auth/sign-in`)
+**Content order:** `h1` "Sign in" → **Continue with Google** → "or" → Email → Password → "Forgot password?" link (right-aligned, ≥ 24 px target) → [Sign in] → "New to Manna? Create an account".
+
+| State | UI |
+|---|---|
+| Wrong email or password | one message for both: "That email and password don't match. Try again or reset your password." Focus to the message (`role="alert"`) |
+| Email not confirmed | "Confirm your email first. We can send the link again." [Send link] |
+| Too many attempts (429) | "Too many tries. Wait a minute, then try again." |
+| Success | return to the page that asked for sign-in (`next`, same-origin relative paths only), else Settings. Polite status "Signed in" |
+
+### 9.3 Continue with Google
+- A full-width secondary button with Google's "G" logo and the label **"Continue with Google"**, following Google's branding guidelines (Sable checks the logo and colours).
+- Tap → browser goes to Google → returns to `/auth/callback`. The callback shows a centred spinner and "Signing you in…" (`role="status"`) and then routes like a successful sign-in.
+- **Cancelled or error on return** (`?error=` / `error_description`): show the sign-in screen with "Google sign-in didn't finish. Try again or use your email." Never show the raw error text.
+- In the installed iOS Home Screen app, the OAuth round trip may leave standalone mode (re-check on a device; Juno owns the test). If it opens Safari, the callback page says "You're signed in. Return to Manna." Email sign-in is always offered as the fallback.
+
+### 9.4 Forgot and reset password
+1. `/auth/forgot`: `h1` "Reset your password" → Email → [Send reset link] → always the same result: `h2` "Check your email" + "If an account exists for {email}, we sent a link. It works once and expires soon." Focus to the h2.
+2. `/auth/reset` (opened from the email; PKCE code exchanged, then removed from the URL): `h1` "Choose a new password" → New password (`autocomplete="new-password"`, hint) → [Save password] → success: polite "Password changed. You're signed in." and route to Settings.
+3. Link expired or already used: "This link has expired. Request a new one." [Send a new link] → `/auth/forgot` with the email prefilled if known.
+
+### 9.5 Where sign-in is asked for
+- **Recipe** ("Make a healthier version"): if signed out, the Recipe view shows its intro and, in place of the result, "Sign in to make a recipe" with [Sign in] and [Create account], plus the offline swap cards below so it is never a dead end. After sign-in, return to the recipe.
+- **Agents** (`/console`): signed out → the sign-in screen, then back. Signed in without `super_admin` → a plain page: `h1` "Not available", "This area is for Manna administrators." [Back to Scan]. No hint about how to get access. The Agents row never appears in Settings for non-admins.
+- A function answering 401 mid-session (expired) → refresh silently once; if that fails, a sheet "Your session ended. Sign in again to continue." and the current screen state is kept.
+
+### 9.6 Settings → Account and sign-out
+- Signed out: one line "Sign in to make healthier recipes." + [Sign in] + [Create account].
+- Signed in: "Signed in as {email}" (with a Google icon if the identity is Google) → [Log out] (this device, no confirm, polite status "Signed out") → [Log out on all devices] (confirm dialog, Cancel focused by default).
+- `super_admin`: an extra row **Agents** → `/console`.
+- "Delete my account": shown as "Email us to delete your account" until a deletion flow exists (open question Q6).
+
+### 9.7 Acceptance criteria (in addition to §8)
+- [ ] Every auth screen: one `h1`, focus to it on entry; `document.title` "Sign in · Manna" etc.
+- [ ] Inputs have visible labels (not placeholders only), `autocomplete` as above, `inputmode="email"`; errors linked via `aria-describedby`, announced, and never shown by colour alone.
+- [ ] Show/hide password toggle is a `<button>` with `aria-pressed` and the label "Show password".
+- [ ] "Continue with Google" and every primary button ≥ 44 × 44 CSS px; links ≥ 24 × 24 with spacing.
+- [ ] Identical text for unknown email vs wrong password, and for reset of an unknown email.
+- [ ] Reflows at 320 px and 200 % zoom; the on-screen keyboard never hides the primary button (it scrolls into view).
+- [ ] axe: zero serious/critical in light and dark for every state in 9.1–9.6.
+- [ ] Non-admins never see the Agents row, and `/console` shows "Not available" (the server enforces it regardless).
+

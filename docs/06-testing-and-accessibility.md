@@ -21,6 +21,7 @@ Scenarios that must stay green:
 6. A proposal touching `netlify.toml` or `.claude/agents/x.md` is rejected at propose time **and** at approve time, even if the Blobs record is tampered with.
 7. Approving twice creates exactly one commit.
 8. `dist/` contains no `sk-ant-` or `github_pat_` strings, checked by a grep step.
+9. (ADR 0005, once auth is built) A `user` can never become `super_admin` through the Data API, and every function returns 401 without a token and 403 for the wrong role (§5: A-D1…A-D6, A-F1). `dist/` contains no `sb_secret_` key or `service_role` JWT.
 
 Camera scanning in CI: Chromium launched with `--use-fake-device-for-media-stream --use-file-for-fake-video-capture=tests/fixtures/ean13.y4m`. Test real devices manually before each release: one iPhone (Safari and the Home Screen app) and one mid-range Android phone (Chrome).
 
@@ -68,3 +69,49 @@ lint + typecheck → vitest (unit, contract, function) → build (+ secret grep 
 - axe-core: https://github.com/dequelabs/axe-core. Playwright accessibility testing: https://playwright.dev/docs/accessibility-testing
 - Lighthouse CI: https://github.com/GoogleChrome/lighthouse-ci
 - web.dev, *What does it take to be installable?*: https://web.dev/articles/install-criteria
+
+## 5. Auth and role test plan (ADR 0005; owner `qa-engineer`, with `supabase-auth-engineer`)
+
+Written before the build so each build step has its check. IDs are referenced from the [threat model](security/threat-model.md) and the [build plan](build-plan.md). Nothing here runs against a live Supabase project in CI: the database tests use a local Postgres or a local Supabase stack, function tests use generated keys and a mocked PostgREST, and e2e mocks `/auth/v1/**` and `/api/**` with Playwright routes.
+
+**Database (A-D), run on every change to `supabase/**`.** Today: `knowledge/supabase-auth-engineer/examples/sql/run-rls-tests.sh` (14 checks, passing on PostgreSQL 16.15). At build time: the same file in `tests/db/`, run in CI against `supabase start` (or Postgres + the shim).
+| ID | Must hold |
+|---|---|
+| A-D1 | Sign-up (as `supabase_auth_admin`) creates exactly one profile with role `user`, even with `{"role":"super_admin"}` in metadata |
+| A-D2 | `authenticated` reads only its own row; `anon` gets permission denied |
+| A-D3 | `authenticated` cannot UPDATE (own or other), INSERT or DELETE profiles |
+| A-D4 | With a mistakenly added UPDATE grant + policy, the guard trigger still refuses a role change |
+| A-D5 | `service_role` cannot change a role |
+| A-D6 | SQL editor (`postgres`) can promote and demote; the migration re-runs without changing roles; deleting the auth user deletes the profile |
+
+**Function guard and contract (A-F), Vitest.** `requireRole` unit cases are the 16 in `knowledge/supabase-auth-engineer/examples/verify-request.ts` (no token, publishable key as token, expired, wrong `iss`, wrong `aud`, other key, HS256, `alg none`, forged claims, anonymous user, non-UUID `sub`, no profile, lookup failure → 503, user vs super_admin).
+| ID | Must hold |
+|---|---|
+| A-F1 | **Every** file in `netlify/functions/*.mts` (listed dynamically, so a new function can't skip it) returns 401 with no `Authorization` header and never touches Claude, GitHub or Blobs before the check |
+| A-F2 | Console functions (`agents`, `chat`, `proposals`, `approve`) return 403 for a `user` token and work for `super_admin` |
+| A-F3 | `recipe` returns 401 signed out, 200 for `user` and `super_admin` |
+| A-F4 | `approve` with a valid `super_admin` token but a wrong step-up password → 401 `invalid_password`; with `/auth/v1/user` returning 401 (session revoked) → 401 |
+| A-F5 | Demotion: the same token gets 200, then the mocked profile changes to `user`, then the next request gets 403 (no caching) |
+| A-F6 | Error responses keep `Cache-Control: no-store`, `X-Robots-Tag: noindex`, and never echo the token or email; logs contain neither |
+
+**Browser (A-E), Playwright + axe, light and dark, mobile-390 and reflow-320.**
+| ID | Scenario |
+|---|---|
+| A-E1 | Register: valid form → "Check your email"; too-short password → inline error with `aria-invalid`, focus on field |
+| A-E2 | Sign in → returns to the `next` page; Settings shows "Signed in as …"; Log out → signed-out state |
+| A-E3 | Wrong password and unknown email show the **same** text |
+| A-E4 | Forgot password for a known and an unknown email shows the **same** text |
+| A-E5 | `/auth/reset?code=…` → new password saved; `code` removed from the URL afterwards; expired link → "This link has expired" |
+| A-E6 | Continue with Google → navigation to `<supabase>/auth/v1/authorize?provider=google…` (route intercepted); `/auth/callback?error=access_denied` → friendly error; `next=//evil.example` and `next=https://evil.example` are ignored |
+| A-E7 | Recipe signed out → "Sign in to make a recipe" + swap cards (no dead end); after sign-in the recipe loads |
+| A-E8 | `user` role: no Agents row; `/console` shows "Not available"; mocked `/api/console/*` 403 handled. `super_admin`: Agents row visible, console loads |
+| A-E9 | axe zero serious/critical on every state in flows §9; keyboard-only path through register, sign in, forgot |
+
+**Build and config (A-B).** `npm run check:secrets` fails on a planted `sb_secret_` string and on a planted JWT whose payload has `"role":"service_role"` (test the scanner itself); the built bundle contains the publishable key and project URL only; CSP `connect-src` includes the Supabase origin.
+
+**Manual per release (A-M).**
+- Real Google sign-in on iPhone (Safari and the Home Screen app) and on Android Chrome.
+- A real email confirmation and a real password reset with the production mailer.
+- The redirect allow-list in the Supabase dashboard matches runbook §11 exactly.
+- The list of `super_admin` accounts is the expected one.
+

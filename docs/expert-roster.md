@@ -1,6 +1,6 @@
 # Manna — Expert agent roster
 
-**Decision (fixed):** Manna is a PWA on Netlify. It has a static front end and Netlify Functions for the Claude and GitHub calls. **There are no other servers.** Every agent works within that constraint and escalates to the orchestrator before proposing anything that adds a server, database or paid service.
+**Decision (fixed):** Manna is a PWA on Netlify. It has a static front end and Netlify Functions for the Claude and GitHub calls. **There are no other servers.** The one external managed service is **Supabase**, used only for Auth and the `profiles` role table ([ADR 0005](adr/0005-supabase-auth-and-roles.md)). Every agent works within that constraint and escalates to the orchestrator before proposing anything that adds a server, database or paid service, or that widens what Supabase is used for.
 
 Each agent below is defined in [`.claude/agents/`](../.claude/agents/). The files use Claude Code sub-agent frontmatter (`name`, `description`, `model`, `tools`), plus our own `personality` key, which the Agent Console displays (see [05 — Agent Console](05-agent-console.md)).
 
@@ -8,7 +8,7 @@ Each agent below is defined in [`.claude/agents/`](../.claude/agents/). The file
 
 ## 1. The team
 
-13 agents: the 11 required roles plus 2 that this app genuinely needs.
+14 agents: the 11 required roles plus 3 that this app genuinely needs.
 
 | # | Agent (file) | Model | One-line job |
 |---|---|---|---|
@@ -25,15 +25,18 @@ Each agent below is defined in [`.claude/agents/`](../.claude/agents/). The file
 | 11 | `netlify-engineer` | sonnet | Owns `netlify.toml`, builds, deploys, previews, environment variables, Functions and Blobs configuration, headers and rate limits. |
 | 12 | `frontend-engineer` *(added)* | sonnet | Implements the product UI and client logic (scan, allergy, compare, risk, alternatives) from Wren's flows and Sable's specs. |
 | 13 | `nutrition-data-scientist` *(added)* | opus | Owns the scoring rules and the chemical-risk table: every level traces to a cited source, and the app never makes medical claims. |
+| 14 | `supabase-auth-engineer` (**Cass**) *(added)* | opus | Owns Supabase Auth sign-in (email/password, Google), the `profiles` role table with RLS and escalation guards, SQL migrations, and the token-and-role check every Netlify Function runs. |
 
-**Why the two additions are needed:**
+**Why the three additions are needed:**
 - **`frontend-engineer`.** The other roles design, specialise or review; none of them owns building the product screens. Without this role, feature work would fall to the architect or the PWA expert and pull them off their speciality.
 - **`nutrition-data-scientist`.** Manna shows allergen verdicts and "high / extremely high" chemical risk to the public. Wrong or unsourced claims are the app's biggest product and reputational risk, so they need one owner who checks every source.
+
+- **`supabase-auth-engineer`** (added 2026-12-13, ADR 0005). Sign-in, sessions, RLS and the per-function role check cut across the console, every function and the database. Spread over `security-expert` (reviews, read-only tools), `agent-console-engineer` (console only) and `netlify-engineer` (config), no one would own the migration, the escalation tests or the guard itself. Security stays the reviewer with the veto; Cass is the builder.
 
 **Roles considered and left out**, because others already cover them:
 - **Accessibility specialist:** Wren, Sable and QA share it.
 - **DevOps / SRE:** the Netlify engineer covers it, since there are no servers.
-- **Backend / database engineer:** no servers by decision; Blobs is owned by the Netlify engineer.
+- **Backend / database engineer:** no servers by decision; Blobs is owned by the Netlify engineer. The only database objects (Supabase `profiles`, RLS) belong to `supabase-auth-engineer`.
 - **Technical writer:** each owner documents their area; the architect keeps the docs index.
 - **Legal:** ODbL attribution and the "not medical advice" wording are owned by the nutrition data scientist and the API integration expert, with security reviewing privacy.
 
@@ -41,38 +44,41 @@ Each agent below is defined in [`.claude/agents/`](../.claude/agents/). The file
 
 Key: ● = owner (final say), ○ = shares the skill (contributes or reviews).
 
-| Skill | Orch | Meta | Arch | API | PWA | Sec | Console | Sable | Wren | QA | Netlify | FE | Nutri |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Planning, delegation and review routing | ● | ○ | ○ | | | | | | | | | | |
-| Agent / prompt design (Claude Code sub-agents, system prompts) | ○ | ● | | | | ○ | ○ | | | | | | |
-| System architecture and ADRs (static + Functions, no servers) | ○ | | ● | ○ | ○ | ○ | ○ | | | | ○ | | |
-| TypeScript and modern web APIs | | | ○ | ○ | ○ | | ○ | | | ○ | ○ | ● | |
-| Open Food Facts API (endpoints, fields, taxonomy, ODbL) | | | ○ | ● | | | | | | ○ | | ○ | ○ |
-| HTTP etiquette: caching, rate limiting, backoff | | | ○ | ● | ○ | | ○ | | | ○ | ○ | | |
-| IndexedDB / offline data | | | ○ | ○ | ● | | | | | ○ | | ○ | |
-| PWA: manifest, service worker (Workbox), installability | | | ○ | | ● | | | | ○ | ○ | ○ | ○ | |
-| Camera and barcode scanning (BarcodeDetector + WASM fallback) | | | | | ● | | | | ○ | ○ | | ○ | |
-| iOS and Android platform quirks; Capacitor trade-offs | | | ○ | | ● | | | ○ | ○ | ○ | | | |
-| Netlify Functions (sync, streaming, background), Blobs | | | ○ | | | ○ | ○ | | | | ● | | |
-| Netlify build, deploy, env vars, headers, rate limits | | | | | | ○ | ○ | | | ○ | ● | | |
-| Claude API (Messages, streaming, tool use, models, cost) | | ○ | ○ | | | ○ | ● | | | | | | ○ |
-| GitHub REST API (Git Data / contents, fine-grained PAT) | | | | | | ○ | ● | | | | ○ | | |
-| Long-running jobs (background functions, idempotency, polling) | | | ○ | | | | ● | | | ○ | ○ | | |
-| Application security, threat modelling, OWASP, CSP | | ○ | ○ | | ○ | ● | ○ | | | ○ | ○ | ○ | |
-| Secrets management and least privilege | | | | | | ● | ○ | | | | ○ | | |
-| Prompt-injection defence for tool-using agents | | ○ | | | | ● | ○ | | | | | | |
-| Privacy (no accounts, on-device data) | | | ○ | | ○ | ● | | | ○ | | | ○ | |
-| Visual design: Liquid Glass materials, colour, type, iconography | | | | | | | | ● | ○ | | | ○ | |
-| Motion design (respecting reduced motion) | | | | | | | | ● | ○ | | | ○ | |
-| UX: flows, IA, Apple Human Interface Guidelines | ○ | | | | ○ | | | ○ | ● | ○ | | ○ | ○ |
-| Content design and plain-language risk communication | | | | | | | | ○ | ● | | | | ○ |
-| Accessibility (WCAG 2.2 AA, VoiceOver, TalkBack) | | | | | ○ | | | ○ | ● | ○ | | ○ | |
-| Testing: Vitest, Playwright, axe-core, Lighthouse CI | | | | ○ | ○ | ○ | ○ | | | ● | ○ | ○ | |
-| Nutrition science: Nutri-Score, NOVA, FSA nutrient levels | | | | ○ | | | | | ○ | ○ | | | ● |
-| Food additive and chemical-risk evidence (EFSA, IARC, FDA, EU) | | | | ○ | | | | | | ○ | | | ● |
-| Allergen regulation (EU 14, US Big 9) | | | | ○ | | | | | ○ | ○ | | ○ | ● |
-| Performance on mid-range phones (bundle size, Core Web Vitals) | | | ○ | | ● | | | ○ | | ○ | ○ | ○ | |
-| Release management and rollback | ● | | ○ | | | ○ | | | | ○ | ○ | | |
+| Skill | Orch | Meta | Arch | API | PWA | Sec | Console | Sable | Wren | QA | Netlify | FE | Nutri | Auth |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Planning, delegation and review routing | ● | ○ | ○ | | | | | | | | | | | |
+| Agent / prompt design (Claude Code sub-agents, system prompts) | ○ | ● | | | | ○ | ○ | | | | | | | |
+| System architecture and ADRs (static + Functions, no servers) | ○ | | ● | ○ | ○ | ○ | ○ | | | | ○ | | | ○ |
+| TypeScript and modern web APIs | | | ○ | ○ | ○ | | ○ | | | ○ | ○ | ● | | ○ |
+| Open Food Facts API (endpoints, fields, taxonomy, ODbL) | | | ○ | ● | | | | | | ○ | | ○ | ○ | |
+| HTTP etiquette: caching, rate limiting, backoff | | | ○ | ● | ○ | | ○ | | | ○ | ○ | | | |
+| IndexedDB / offline data | | | ○ | ○ | ● | | | | | ○ | | ○ | | |
+| PWA: manifest, service worker (Workbox), installability | | | ○ | | ● | | | | ○ | ○ | ○ | ○ | | |
+| Camera and barcode scanning (BarcodeDetector + WASM fallback) | | | | | ● | | | | ○ | ○ | | ○ | | |
+| iOS and Android platform quirks; Capacitor trade-offs | | | ○ | | ● | | | ○ | ○ | ○ | | | | |
+| Netlify Functions (sync, streaming, background), Blobs | | | ○ | | | ○ | ○ | | | | ● | | | ○ |
+| Netlify build, deploy, env vars, headers, rate limits | | | | | | ○ | ○ | | | ○ | ● | | | ○ |
+| Claude API (Messages, streaming, tool use, models, cost) | | ○ | ○ | | | ○ | ● | | | | | | ○ | |
+| GitHub REST API (Git Data / contents, fine-grained PAT) | | | | | | ○ | ● | | | | ○ | | | |
+| Long-running jobs (background functions, idempotency, polling) | | | ○ | | | | ● | | | ○ | ○ | | | |
+| Application security, threat modelling, OWASP, CSP | | ○ | ○ | | ○ | ● | ○ | | | ○ | ○ | ○ | | ○ |
+| Secrets management and least privilege | | | | | | ● | ○ | | | | ○ | | | ○ |
+| Prompt-injection defence for tool-using agents | | ○ | | | | ● | ○ | | | | | | | |
+| Privacy (accounts only via Supabase Auth; preferences on-device) | | | ○ | | ○ | ● | | | ○ | | | ○ | | ○ |
+| Visual design: Liquid Glass materials, colour, type, iconography | | | | | | | | ● | ○ | | | ○ | | |
+| Motion design (respecting reduced motion) | | | | | | | | ● | ○ | | | ○ | | |
+| UX: flows, IA, Apple Human Interface Guidelines | ○ | | | | ○ | | | ○ | ● | ○ | | ○ | ○ | |
+| Content design and plain-language risk communication | | | | | | | | ○ | ● | | | | ○ | |
+| Accessibility (WCAG 2.2 AA, VoiceOver, TalkBack) | | | | | ○ | | | ○ | ● | ○ | | ○ | | |
+| Testing: Vitest, Playwright, axe-core, Lighthouse CI | | | | ○ | ○ | ○ | ○ | | | ● | ○ | ○ | | ○ |
+| Nutrition science: Nutri-Score, NOVA, FSA nutrient levels | | | | ○ | | | | | ○ | ○ | | | ● | |
+| Food additive and chemical-risk evidence (EFSA, IARC, FDA, EU) | | | | ○ | | | | | | ○ | | | ● | |
+| Allergen regulation (EU 14, US Big 9) | | | | ○ | | | | | ○ | ○ | | ○ | ● | |
+| Performance on mid-range phones (bundle size, Core Web Vitals) | | | ○ | | ● | | | ○ | | ○ | ○ | ○ | | |
+| Authentication: Supabase Auth, supabase-js, sessions, PKCE, Google sign-in | ○ | | ○ | | | ○ | ○ | | ○ | ○ | ○ | ○ | | ● |
+| Postgres Row Level Security, grants, triggers, SQL migrations | | | ○ | | | ○ | | | | ○ | | | | ● |
+| Authorisation: JWT verification (JWKS) and role checks in Functions | | | ○ | | | ○ | ○ | | | ○ | ○ | | | ● |
+| Release management and rollback | ● | | ○ | | | ○ | | | | ○ | ○ | | | |
 
 ## 3. How they work together
 
@@ -88,7 +94,10 @@ Key: ● = owner (final say), ○ = shares the skill (contributes or reviews).
 | Visual design tokens, components | Sable (visual) + Wren (UX and accessibility) |
 | New screens or flows | Wren first, then Sable, then frontend-engineer |
 | `.claude/agents/**` | meta-agent + orchestrator (+ security-expert if tools change) |
-| Anything adding a server, database or paid service | software-architect + orchestrator; **blocked by default** |
+| Auth, sessions, `supabase/**`, `src/lib/auth/**`, `netlify/functions/_lib/supabase-auth.mts`, Supabase project settings | supabase-auth-engineer + security-expert + qa-engineer |
+| Any RLS policy, grant, trigger or migration touching `profiles` or roles | supabase-auth-engineer + security-expert (**escalation tests must be green**) |
+| Sign-in, register, forgot-password, account screens | Wren first, then Sable, then frontend-engineer; supabase-auth-engineer reviews the auth calls |
+| Anything adding a server, database or paid service, or widening Supabase use beyond Auth + `profiles` | software-architect + orchestrator; **blocked by default** |
 
 **Typical feature flow:**
 1. orchestrator → Wren (flow) → Sable (visuals).
@@ -99,7 +108,7 @@ Key: ● = owner (final say), ○ = shares the skill (contributes or reviews).
 6. netlify-engineer, for the Deploy Preview.
 7. orchestrator signs off.
 
-**Agent Console rule.** In the deployed console, agents only *propose* changes. Paths under `.claude/**`, `netlify/**`, `netlify.toml`, `.github/**`, `scripts/**` and `package*.json` are outside the console allow-list. Changes there, including meta-agent changes to agents, go through normal git review.
+**Agent Console rule.** In the deployed console, agents only *propose* changes. Paths under `.claude/**`, `netlify/**`, `netlify.toml`, `.github/**`, `scripts/**`, `supabase/**` and `package*.json` are outside the console allow-list. Changes there, including meta-agent changes to agents, go through normal git review.
 
 ## Agent knowledge
 

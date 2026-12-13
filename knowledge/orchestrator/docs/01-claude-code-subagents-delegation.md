@@ -2,7 +2,7 @@
 Source: https://code.claude.com/docs/en/sub-agents
 Retrieved: 2026-12-10
 
-Facts the orchestrator needs when it plans and hands work to the other 12 Manna agents.
+Facts the orchestrator needs when it plans and hands work to the other 13 Manna agents.
 
 ## How a subagent is chosen
 - Claude picks a subagent from the task text, the subagent's `description` field and the current context. The description is the routing signal, so the orchestrator should name the agent explicitly when it matters ("use the qa-engineer subagent to ...").
