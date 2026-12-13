@@ -31,6 +31,18 @@ export const OFF_URL = "https://world.openfoodfacts.org/";
 
 export const TEXT = {
   appName: "Manna",
+  intro: {
+    tagline: "Know what's in your food.",
+    points: [
+      "Scan a barcode to see what's inside",
+      "Check it against your allergies",
+      "Find a healthier choice",
+    ],
+    verse: "\u201CI will rain bread from heaven for you.\u201D",
+    verseRef: "Exodus 16:4",
+    continue: "Continue",
+    tapHint: "or tap anywhere",
+  },
   tabs: { scan: "Scan", history: "History", compare: "Compare", settings: "Settings" },
   mainNav: "Main",
   skipToContent: "Skip to content",

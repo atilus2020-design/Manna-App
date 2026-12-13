@@ -91,7 +91,14 @@ export async function seedProfile(page: Page, seed: Seed = {}) {
   }, seed);
 }
 
-export const test = base.extend<{ net: Net; _guard: void }>({
+export const test = base.extend<{ net: Net; _guard: void; showIntro: boolean; _intro: void }>({
+  // The launch welcome screen (src/features/intro) is skipped by default so flows start on the scanner.
+  // Set `test.use({ showIntro: true })` to exercise it.
+  showIntro: [false, { option: true }],
+  _intro: [async ({ context, showIntro }, use) => {
+    if (!showIntro) await context.addInitScript(() => sessionStorage.setItem("manna.introSeen", "1"));
+    await use();
+  }, { auto: true }],
   net: async ({ context }, use) => {
     const net = await mockNetwork(context);
     await use(net);

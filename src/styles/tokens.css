@@ -1,5 +1,7 @@
 /*
  * Manna design tokens — owner: Sable (ui-designer-apple-liquid-glass).
+ * Theme: "Morning sky" — ivory canvas, soft sky glow, celestial-blue accent, gold highlights
+ * ("bread from heaven", Exodus 16:4). Verdict and risk colours are semantic and unchanged.
  * Spec and contrast table: docs/design/visual-language.md
  * Every text/background pair below is checked at >= 4.5:1, UI and icons at >= 3:1.
  */
@@ -8,21 +10,27 @@
   color-scheme: light dark;
 
   /* ---- Neutrals (light) ------------------------------------------------ */
-  --color-bg: #f3f5f2;              /* app canvas */
+  --color-bg: #fbf8f1;              /* ivory app canvas */
   --color-surface: #ffffff;         /* cards, sheets */
-  --color-surface-2: #e9ede8;       /* grouped rows, chips, table stripes */
-  --color-text: #15201a;            /* 16.75:1 on surface, 15.28:1 on bg */
-  --color-text-secondary: #4d5a53;  /* 7.23:1 on surface, 6.11:1 on surface-2 */
-  --color-border: #d5dcd7;          /* decorative hairline (not meaning-bearing) */
-  --color-border-strong: #7a8780;   /* input/control borders, 3.75:1 on surface */
-  --color-skeleton: #e3e8e4;
+  --color-surface-2: #f1ede3;       /* grouped rows, chips, table stripes */
+  --color-text: #1e2a44;            /* deep night blue: 14.29:1 on surface, 13.47:1 on bg */
+  --color-text-secondary: #55607a;  /* 6.29:1 on surface, 5.38:1 on surface-2 */
+  --color-border: #e6dfcf;          /* decorative hairline (not meaning-bearing) */
+  --color-border-strong: #7d7a70;   /* input/control borders, 4.29:1 on surface */
+  --color-skeleton: #ede7da;
   --color-scrim: rgb(0 0 0 / 0.4);  /* behind sheets */
 
   /* ---- Brand / accent ---------------------------------------------------- */
-  --color-accent: #24613f;          /* 7.35:1 on surface; links, primary fill */
-  --color-on-accent: #ffffff;       /* 7.35:1 on accent */
-  --color-accent-tint: #d6ecdf;     /* active tab pill, selected rows */
-  --color-on-accent-tint: #1d5435;  /* 7.14:1 on accent-tint */
+  --color-accent: #2f4e86;          /* celestial blue: 8.22:1 on surface; links, primary fill */
+  --color-on-accent: #ffffff;       /* 8.22:1 on accent */
+  --color-accent-tint: #e6eefb;     /* active tab pill, selected rows */
+  --color-on-accent-tint: #2a4778;  /* 7.92:1 on accent-tint */
+  --color-gold: #a88426;            /* decorative highlights and icons only, 3.30:1 on bg (UI >= 3:1) */
+  --color-gold-text: #7a5a12;       /* gold for text, 6.00:1 on bg */
+  --color-gold-glow: rgb(232 207 140 / 0.45);
+  /* Sky glow at the top of the canvas (decorative, behind chrome only). */
+  --sky-glow: radial-gradient(120% 420px at 50% -80px, #ffffff 0%, #eef4fc 40%, #f6f1e4 75%, rgb(251 248 241 / 0) 100%);
+  --intro-glow: radial-gradient(140% 70% at 50% -10%, rgb(255 255 255 / 0.9) 0%, rgb(255 255 255 / 0) 60%);
   --color-focus: #0b57d0;           /* focus ring, 6.39:1 on surface, 5.82:1 on bg */
   --color-danger: #a1201a;          /* destructive buttons, 7.67:1 white on it */
   --color-on-danger: #ffffff;
@@ -60,11 +68,11 @@
   --glass-bg-solid: #ffffff;
   --glass-bg-thick: rgb(255 255 255 / 0.92); /* sheets */
   --glass-border: rgb(255 255 255 / 0.6);
-  --glass-edge: rgb(21 32 26 / 0.08);        /* outer hairline */
+  --glass-edge: rgb(168 132 38 / 0.16);      /* outer hairline, faint gold */
   --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.7);
   --glass-blur: none;
-  --glass-text: #15201a;
-  --glass-text-secondary: #3e4a44;           /* 6.69:1 worst case (over black) */
+  --glass-text: #1e2a44;
+  --glass-text-secondary: #3f4a63;           /* 8.86:1 on white; >= 6:1 worst case (over black) */
   --overlay-chip-bg: rgb(0 0 0 / 0.6);       /* scan caption; white text 5.74:1 worst case */
   --overlay-chip-text: #ffffff;
 
@@ -73,6 +81,8 @@
     "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
   --font-numeric: var(--font-sans);
+  /* Display serif for titles and the wordmark (system serif: New York on Apple, Georgia elsewhere). */
+  --font-display: ui-serif, "New York", "Iowan Old Style", Georgia, "Times New Roman", serif;
 
   --text-xs: 0.75rem;     /* 12 — captions, legal (min size) */
   --text-sm: 0.875rem;    /* 14 — secondary, footnotes */
@@ -112,9 +122,10 @@
   --radius-pill: 999px;
 
   /* ---- Elevation ---------------------------------------------------------- */
-  --shadow-sm: 0 1px 2px rgb(16 24 20 / 0.06), 0 1px 1px rgb(16 24 20 / 0.04);
-  --shadow-md: 0 4px 12px rgb(16 24 20 / 0.08), 0 1px 3px rgb(16 24 20 / 0.06);
-  --shadow-float: 0 10px 30px rgb(16 24 20 / 0.14), 0 2px 6px rgb(16 24 20 / 0.08);
+  --shadow-sm: 0 1px 2px rgb(30 42 68 / 0.06), 0 1px 1px rgb(30 42 68 / 0.04);
+  --shadow-md: 0 6px 22px rgb(47 78 134 / 0.08), 0 1px 3px rgb(30 42 68 / 0.06);
+  --shadow-float: 0 12px 32px rgb(47 78 134 / 0.16), 0 2px 6px rgb(30 42 68 / 0.08);
+  --shadow-accent: 0 6px 18px rgb(47 78 134 / 0.25); /* primary button lift */
 
   /* ---- Motion ------------------------------------------------------------- */
   --dur-instant: 80ms;
@@ -155,20 +166,26 @@
 /* ---- Dark ----------------------------------------------------------------- */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-bg: #0d1310;
-    --color-surface: #18201b;
-    --color-surface-2: #232c27;
-    --color-text: #eaf0ec;            /* 14.41:1 on surface */
-    --color-text-secondary: #a7b3ac;  /* 7.68:1 on surface, 6.63:1 on surface-2 */
-    --color-border: #2f3a34;
-    --color-border-strong: #6e7c74;   /* 3.80:1 on surface */
-    --color-skeleton: #26302a;
+    /* Night sky */
+    --color-bg: #0e1424;
+    --color-surface: #182033;
+    --color-surface-2: #222b40;
+    --color-text: #edf0f7;            /* 14.23:1 on surface, 16.09:1 on bg */
+    --color-text-secondary: #aab3c8;  /* 7.73:1 on surface, 6.72:1 on surface-2 */
+    --color-border: #2c3650;
+    --color-border-strong: #76819a;   /* 4.16:1 on surface */
+    --color-skeleton: #252e45;
     --color-scrim: rgb(0 0 0 / 0.6);
 
-    --color-accent: #7dd3a0;          /* 9.27:1 on surface */
-    --color-on-accent: #0d1310;       /* 10.47:1 */
-    --color-accent-tint: #1e3a2a;
-    --color-on-accent-tint: #a6e6bf;  /* 8.67:1 */
+    --color-accent: #9fbcf0;          /* 8.45:1 on surface */
+    --color-on-accent: #0e1424;       /* 9.55:1 */
+    --color-accent-tint: #1f2f52;
+    --color-on-accent-tint: #c7d8f8;  /* 9.21:1 */
+    --color-gold: #e3c56b;            /* 10.89:1 on bg */
+    --color-gold-text: #e3c56b;
+    --color-gold-glow: rgb(227 197 107 / 0.25);
+    --sky-glow: radial-gradient(120% 420px at 50% -80px, #2a3a63 0%, #172241 45%, rgb(14 20 36 / 0) 100%);
+    --intro-glow: radial-gradient(140% 70% at 50% -10%, rgb(60 82 140 / 0.45) 0%, rgb(14 20 36 / 0) 60%);
     --color-focus: #8ab4f8;           /* 7.90:1 on surface */
     --color-danger: #ffb4ab;
     --color-on-danger: #3a0905;       /* 10.13:1 */
@@ -197,18 +214,19 @@
     --risk-unknown-fg: #c3c9d1;
     --risk-unknown-bg: #2a2f35;
 
-    --glass-bg: rgb(24 32 27 / 0.84);    /* #eaf0ec text 8.67:1 even over white */
-    --glass-bg-solid: #18201b;
-    --glass-bg-thick: rgb(24 32 27 / 0.92);
+    --glass-bg: rgb(24 32 51 / 0.84);    /* #edf0f7 text stays >= 8:1 even over white */
+    --glass-bg-solid: #182033;
+    --glass-bg-thick: rgb(24 32 51 / 0.92);
     --glass-border: rgb(255 255 255 / 0.1);
     --glass-edge: rgb(0 0 0 / 0.5);
     --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.08);
-    --glass-text: #eaf0ec;
-    --glass-text-secondary: #b9c4bd;     /* 5.58:1 worst case (over white) */
+    --glass-text: #edf0f7;
+    --glass-text-secondary: #b9c2d6;     /* >= 5.5:1 worst case (over white) */
 
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
     --shadow-md: 0 4px 12px rgb(0 0 0 / 0.45);
     --shadow-float: 0 10px 30px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.4);
+    --shadow-accent: 0 6px 18px rgb(0 0 0 / 0.45);
   }
 }
 
@@ -225,9 +243,9 @@
 /* ---- Increased contrast ---------------------------------------------------- */
 @media (prefers-contrast: more) {
   :root {
-    --color-text-secondary: #2e3934;   /* 11.99:1 */
-    --color-border: #3e4a44;
-    --color-border-strong: #3e4a44;    /* 9.26:1 */
+    --color-text-secondary: #2b3550;   /* 12.15:1 */
+    --color-border: #3f4a63;
+    --color-border-strong: #3f4a63;    /* 8.86:1 */
     --glass-bg: var(--glass-bg-solid);
     --glass-bg-thick: var(--glass-bg-solid);
     --glass-blur: none;
@@ -238,9 +256,9 @@
 }
 @media (prefers-contrast: more) and (prefers-color-scheme: dark) {
   :root {
-    --color-text-secondary: #ced8d2;   /* 11.40:1 */
-    --color-border: #a7b3ac;
-    --color-border-strong: #a7b3ac;
+    --color-text-secondary: #d3d9e6;   /* 11.47:1 */
+    --color-border: #aab3c8;
+    --color-border-strong: #aab3c8;
   }
 }
 
