@@ -71,9 +71,13 @@ App shell
 
 ---
 
+## 3a. Welcome screen (every launch)
+
+When the app opens on the Scan screen (`/` or `/scan`), a full-screen welcome comes first: gold sun mark, "Manna" wordmark, "Know what's in your food.", three short points, and Exodus 16:4. The user taps **Continue** (focused on arrival) or anywhere on the screen to go on. Only then does the Scan screen mount, so the allergy set-up sheet (§4) and any camera prompt come after it. Shown once per launch (sessionStorage), not on in-app navigation or reload, and never for deep links (a product, History, Compare, Settings). No tab bar while it shows.
+
 ## 4. First run: allergy profile set-up (≤ 3 taps, skippable)
 
-Shown once, as a sheet over the Scan screen, on the first launch (flag in `localStorage`). The camera does **not** start until the sheet is closed.
+Shown once, as a sheet over the Scan screen, on the first launch (flag in `localStorage`), after the welcome screen (§3a). The camera does **not** start until the sheet is closed.
 
 ```
 ┌──────────────────────────────┐

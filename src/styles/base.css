@@ -82,7 +82,7 @@ body {
   font-size: var(--text-base);
   line-height: var(--leading-normal);
   color: var(--color-text);
-  background: var(--color-bg);
+  background: var(--sky-glow) no-repeat top center / 100% 420px, var(--color-bg);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   /* room for floating tab bar + home indicator */
@@ -93,10 +93,11 @@ body {
 
 h1,
 .h1 {
+  font-family: var(--font-display);
   font-size: var(--text-xl);
   line-height: var(--leading-tight);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-tight);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0;
 }
 h2,
 .h2 {
@@ -290,6 +291,7 @@ button.card:active {
 .btn-primary {
   background: var(--color-accent);
   color: var(--color-on-accent);
+  box-shadow: var(--shadow-accent);
 }
 .btn-primary:hover:not(:disabled) {
   filter: brightness(1.08);
@@ -862,6 +864,7 @@ button.card:active {
 
 /* ===== Score =============================================================== */
 .score-value {
+  font-family: var(--font-display);
   font-size: var(--text-2xl);
   font-weight: var(--weight-bold);
   line-height: 1;
@@ -877,7 +880,7 @@ button.card:active {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--color-accent);
+  background: linear-gradient(90deg, var(--color-accent), var(--color-gold));
   width: var(--value, 0%);
 }
 

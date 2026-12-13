@@ -5,6 +5,8 @@ import { StateMessage, ViewHeading } from "./components/parts";
 import { IconHelpCircle } from "./components/icons";
 import { SetupSheet } from "./features/allergy/SetupSheet";
 import { HistoryView } from "./features/history/HistoryView";
+import { IntroView } from "./features/intro/IntroView";
+import { introSeen, markIntroSeen } from "./lib/intro";
 import { ResultView } from "./features/result/ResultView";
 import { ScanView } from "./features/scan/ScanView";
 import { SettingsView } from "./features/settings/SettingsView";
@@ -28,9 +30,22 @@ const loadRecipe = () => import("./features/alternatives/RecipeView").then((m) =
 
 export function App() {
   const { route, path } = useRoute();
+  // Welcome screen on launch, only when the app opens on the scanner (deep links skip it).
+  const [showIntro, setShowIntro] = useState(() => route.name === "scan" && !introSeen());
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [path]);
+
+  if (showIntro) {
+    return (
+      <IntroView
+        onContinue={() => {
+          markIntroSeen();
+          setShowIntro(false);
+        }}
+      />
+    );
+  }
 
   if (route.name === "console") {
     return (

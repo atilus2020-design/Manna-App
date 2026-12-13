@@ -54,8 +54,8 @@ Sources: [MDN BarcodeDetector compatibility](https://developer.mozilla.org/en-US
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F3F5F2",
-  "theme_color": "#24613F",
+  "background_color": "#FBF8F1",
+  "theme_color": "#FBF8F1",
   "description": "Scan food barcodes for ingredients, nutrition, allergens and additive risk.",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

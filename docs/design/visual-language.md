@@ -10,7 +10,8 @@
 2. **Glass is for chrome only.** Never put body text on thin glass. Chrome glass is at least 86 % opaque (light) / 84 % (dark), so text stays legible over *any* content beneath it (worst cases computed in §4).
 3. **Concentric shapes.** Inner radius = outer radius − padding. A 22 px card holding 8 px padding holds 14 px buttons; the 30 px sheet holds 22 px cards. Tab bar and toolbar are full pills, and their selected items are pills too.
 4. **Meaning has three channels.** Every verdict and risk has a **colour + icon shape + text label** (and, for the strongest states, a fill/border treatment). Remove the colour and it still reads.
-5. **Restraint.** One accent (Manna green), neutrals with a faint green cast, colour reserved for meaning.
+5. **Restraint.** One accent (celestial blue), warm ivory neutrals, gold only as a highlight; colour is reserved for meaning.
+6. **"Morning sky" theme (2026-12).** Manna is the bread from heaven (Exodus 16:4), so the look is light and calm rather than "garden": an ivory canvas with a soft sky glow at the top, deep celestial-blue actions, gold highlights (score meter, welcome-screen sun), and a system serif (`--font-display`: New York on Apple, Georgia elsewhere) for titles and the wordmark. Dark mode is a night sky. Verdict and risk colours (§3.2, §3.3) are semantic and deliberately unchanged.
 
 ## 2. Materials
 
@@ -34,20 +35,23 @@ The glass edge is drawn with an inner 1 px highlight (`inset 0 1px 0`) plus a 1 
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--color-bg` | `#F3F5F2` | `#0D1310` | canvas |
-| `--color-surface` | `#FFFFFF` | `#18201B` | cards |
-| `--color-surface-2` | `#E9EDE8` | `#232C27` | chips, insets |
-| `--color-text` | `#15201A` | `#EAF0EC` | body |
-| `--color-text-secondary` | `#4D5A53` | `#A7B3AC` | secondary text |
-| `--color-border` | `#D5DCD7` | `#2F3A34` | decorative hairlines only |
-| `--color-border-strong` | `#7A8780` | `#6E7C74` | input / control boundaries (≥ 3:1) |
-| `--color-accent` | `#24613F` | `#7DD3A0` | primary buttons, links, selected chip |
-| `--color-on-accent` | `#FFFFFF` | `#0D1310` | text on accent |
-| `--color-accent-tint` / `--color-on-accent-tint` | `#D6ECDF` / `#1D5435` | `#1E3A2A` / `#A6E6BF` | active tab pill |
+| `--color-bg` | `#FBF8F1` (ivory) | `#0E1424` (night) | canvas |
+| `--sky-glow` | white → `#EEF4FC` → `#F6F1E4` | `#2A3A63` → `#172241` | decorative gradient at the top of the canvas |
+| `--color-surface` | `#FFFFFF` | `#182033` | cards |
+| `--color-surface-2` | `#F1EDE3` | `#222B40` | chips, insets |
+| `--color-text` | `#1E2A44` | `#EDF0F7` | body |
+| `--color-text-secondary` | `#55607A` | `#AAB3C8` | secondary text |
+| `--color-border` | `#E6DFCF` | `#2C3650` | decorative hairlines only |
+| `--color-border-strong` | `#7D7A70` | `#76819A` | input / control boundaries (≥ 3:1) |
+| `--color-accent` | `#2F4E86` (celestial blue) | `#9FBCF0` | primary buttons, links, selected chip |
+| `--color-on-accent` | `#FFFFFF` | `#0E1424` | text on accent |
+| `--color-accent-tint` / `--color-on-accent-tint` | `#E6EEFB` / `#2A4778` | `#1F2F52` / `#C7D8F8` | active tab pill |
+| `--color-gold` | `#A88426` | `#E3C56B` | decorative highlights and icons only (≥ 3:1 on bg) |
+| `--color-gold-text` | `#7A5A12` | `#E3C56B` | gold used for text (≥ 4.5:1) |
 | `--color-focus` | `#0B57D0` | `#8AB4F8` | focus ring (blue, distinct from every verdict colour) |
 | `--color-danger` / `--color-on-danger` | `#A1201A` / `#FFFFFF` | `#FFB4AB` / `#3A0905` | destructive buttons |
 
-The PWA `theme_color` in the manifest (`#2f6f4f`, doc 03) is close to the accent; recommend aligning it to `#24613F` (light) — see §11.
+The PWA `theme_color` and `background_color` are the canvas `#FBF8F1`, so the status bar and splash blend with the app; the dark `theme-color` meta is `#0E1424` (§11).
 
 ### 3.2 Verdicts (allergy)
 
@@ -80,17 +84,19 @@ Computed with a script over the exact hex values (glass rows: the translucent fi
 
 | Pair | Ratio |
 |---|---|
-| text `#15201A` / bg `#F3F5F2` | 15.28 |
-| text / surface `#FFFFFF` | 16.75 |
-| text-secondary `#4D5A53` / surface | 7.23 |
-| text-secondary / bg | 6.60 |
-| text-secondary / surface-2 `#E9EDE8` | 6.11 |
-| accent `#24613F` (links) / surface | 7.35 |
-| accent / bg | 6.71 |
-| on-accent `#FFFFFF` / accent (primary button, selected chip) | 7.35 |
-| chip text / chip bg | 14.16 |
-| active tab text `#1D5435` / pill `#D6ECDF` | 7.14 |
-| border-strong `#7A8780` / surface (UI) | 3.75 |
+| text `#1E2A44` / bg `#FBF8F1` | 13.47 |
+| text / surface `#FFFFFF` | 14.29 |
+| text-secondary `#55607A` / surface | 6.29 |
+| text-secondary / bg | 5.93 |
+| text-secondary / surface-2 `#F1EDE3` | 5.38 |
+| accent `#2F4E86` (links) / surface | 8.22 |
+| accent / bg | 7.75 |
+| on-accent `#FFFFFF` / accent (primary button, selected chip) | 8.22 |
+| chip text / chip bg | 12.22 |
+| active tab text `#2A4778` / pill `#E6EEFB` | 7.92 |
+| gold `#A88426` / bg (UI, decorative) | 3.30 |
+| gold text `#7A5A12` / bg | 6.00 |
+| border-strong `#7D7A70` / surface (UI) | 4.29 |
 | focus `#0B57D0` / surface (UI) | 6.39 |
 | focus / bg (UI) | 5.82 |
 | Contains: `#FFFFFF` / `#A1201A` | 7.67 |
@@ -105,14 +111,16 @@ Computed with a script over the exact hex values (glass rows: the translucent fi
 | Risk unknown: `#4A5058` / `#ECEEF1` | 7.00 |
 | field error `#A1201A` / bg · / surface | 7.00 · 7.67 |
 | danger button `#FFFFFF` / `#A1201A` | 7.67 |
-| glass text `#15201A` / glass 86 % over **black** | 12.10 |
-| glass text / glass over white | 16.75 |
-| tab inactive `#3E4A44` / glass over black · over red `#A1201A` | 6.69 · 7.28 |
-| tab active `#24613F` / glass over black · over green | 5.31 · 5.93 |
+| glass text `#1E2A44` / glass 86 % over **black** | 10.35 |
+| glass text / glass over white | 14.29 |
+| tab inactive `#3F4A63` / glass over black · over red `#A1201A` | 6.42 · 6.95 |
+| tab active `#2F4E86` / glass over black · over red | 5.95 · 6.45 |
 | scan caption `#FFFFFF` / black 60 % over **white** | 5.74 |
 | scan frame `#FFFFFF` / dimmed camera (~`#595959`) (UI) | 7.00 |
-| High contrast: text-secondary `#2E3934` / surface | 11.99 |
-| High contrast: border `#3E4A44` / surface | 9.26 |
+| High contrast: text-secondary `#2B3550` / surface | 12.15 |
+| High contrast: border `#3F4A63` / surface | 8.86 |
+
+Dark: text `#EDF0F7` / surface `#182033` 14.23, / bg 16.09; text-secondary `#AAB3C8` / surface 7.73, / surface-2 6.72; accent `#9FBCF0` / surface 8.45; on-accent / accent 9.55; on-accent-tint / tint 9.21; gold / bg 10.89; border-strong / surface 4.16; glass text / glass 84 % over white 8.59; glass secondary over white 5.48; high-contrast secondary `#D3D9E6` 11.47.
 
 ### Dark
 
@@ -233,6 +241,7 @@ Reduced motion (`prefers-reduced-motion: reduce`): every duration token becomes 
 
 ## 11. Notes for the team
 
-- **Manifest colours:** recommend `theme_color` `#24613F` (or `#F3F5F2` to blend the iOS status bar with the canvas) and `background_color` `#F3F5F2`; add `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0D1310">`. Owner: `mobile-pwa-expert`.
+- **Manifest colours:** `theme_color` and `background_color` `#FBF8F1` (blends the status bar and splash with the canvas); `<meta name="theme-color">` is `#FBF8F1` light and `#0E1424` dark. Owner: `mobile-pwa-expert`.
+- **Welcome screen:** shown once per launch when the app opens on the scanner (`src/features/intro/IntroView.tsx`, flag in `src/lib/intro.ts`, sessionStorage). Gold sun mark, serif wordmark in accent, three short points, Exodus 16:4, one Continue button; tapping anywhere also continues. The camera is not requested until the user continues. Deep links (a product, History, etc.) skip it.
 - **Icons** are original 24×24, 2 px stroke, round caps, `currentColor`. They're decorative by default (`aria-hidden="true"`); give `title` only when an icon stands alone (torch button, close). The text label next to a verdict/risk icon is always the accessible name.
-- **App icon** (not in this pass): a rounded leaf over a short barcode, green on canvas, with a maskable safe zone of 80 %.
+- **App icon:** `public/icons/icon.svg` — the wheat ear in pale gold `#F4E3B0` on a celestial-blue gradient (`#3A5C99` → `#1E2A44`) with a soft gold halo. PNGs are rendered from it; the maskable and Apple icons are full-bleed (no alpha), the maskable artwork scaled into the 80 % safe zone.
