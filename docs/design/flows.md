@@ -244,7 +244,7 @@ Each screen lists: purpose, content order (top to bottom), components, states, a
 
 **Purpose:** re-open recent products fast, including offline; add to Compare.
 
-**Content order:** `h1` "History" → search field ("Search history", filters by name/brand/barcode, client-side) → list of `ProductCard`s grouped by day ("Today", "Yesterday", date) with compact verdict (icon + short label) and "Saved for offline" indicator → "Clear history" (bottom, destructive, confirm dialog).
+**Content order:** `h1` "History" → search field ("Search history", filters by name/brand/barcode, client-side) → verdict filter (button group "Filter by verdict": "All" default, "Contains or may contain", "None listed"; toggle buttons with `aria-pressed`; combined with search; hidden when the profile has no allergens; "unknown" and "no profile" rows show only under "All"; not persisted) → list of `ProductCard`s grouped by day ("Today", "Yesterday", date) with compact verdict (icon + short label) and "Saved for offline" indicator → "Clear history" (bottom, destructive, confirm dialog).
 
 Each row: tap → Result. Secondary control per row: "Add to compare" toggle button (`aria-pressed`, labelled with product name). Swipe-to-delete is optional and must have a button equivalent ("Remove" in a row's overflow).
 
@@ -254,6 +254,7 @@ Each row: tap → Result. Secondary control per row: "Add to compare" toggle but
 |---|---|
 | Empty | `StateMessage` (history icon): "No scans yet" / "Products you scan appear here, and stay on this phone." / primary "Scan a product" → Scan tab |
 | Search no match | "No products match "{query}"" + "Clear search" |
+| Filter no match | "No products match this filter" (or the search heading when a query is set) + "Show all" (resets filter and search) |
 | Loading (IndexedDB) | 3 skeleton rows (usually < 100 ms; show skeleton only after 150 ms) |
 | Offline | Offline banner; list works; rows not cached show "Needs connection" |
 | Clear confirm | `<dialog>` "Clear all history?" / "This removes saved products from this phone. Your allergy settings stay." / "Clear history" (destructive) / "Cancel" (default focus) |

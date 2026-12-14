@@ -9,6 +9,13 @@ import { allergyVerdict } from "../../lib/scoring";
 import { TAB_PATH, linkClick, navigate, productPath } from "../../lib/router";
 import { MAX_COMPARE, clearHistory, productFromEntry, toggleCompare, useStore, type HistoryEntry } from "../../lib/store";
 
+type VerdictFilter = "all" | "contains" | "none";
+const FILTERS: { id: VerdictFilter; label: string }[] = [
+  { id: "all", label: TEXT.history.filterAll },
+  { id: "contains", label: TEXT.history.filterContains },
+  { id: "none", label: TEXT.history.filterNone },
+];
+
 function dayLabel(ts: number): string {
   const d = new Date(ts);
   const today = new Date();
@@ -22,6 +29,7 @@ function dayLabel(ts: number): string {
 export function HistoryView() {
   const { history, profile, compare } = useStore();
   const [q, setQ] = useState("");
+  const [filter, setFilter] = useState<VerdictFilter>("all");
   const [confirm, setConfirm] = useState(false);
   const [cached, setCached] = useState<Set<string>>(new Set());
   const [online, setOnline] = useState(() => navigator.onLine !== false);
@@ -35,10 +43,18 @@ export function HistoryView() {
     return () => { alive = false; window.removeEventListener("online", up); window.removeEventListener("offline", down); };
   }, [history.length]);
 
+  const hasProfile = profile.allergens.length > 0;
+  const activeFilter: VerdictFilter = hasProfile ? filter : "all";
+
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return s ? history.filter((h) => `${h.name} ${h.brand ?? ""} ${h.code}`.toLowerCase().includes(s)) : history;
-  }, [history, q]);
+    return history.filter((h) => {
+      if (s && !`${h.name} ${h.brand ?? ""} ${h.code}`.toLowerCase().includes(s)) return false;
+      if (activeFilter === "all") return true;
+      const kind = allergyVerdict(productFromEntry(h), profile).kind;
+      return activeFilter === "contains" ? kind === "contains" || kind === "may_contain" : kind === "none_listed";
+    });
+  }, [history, q, activeFilter, profile]);
 
   const groups: { label: string; items: HistoryEntry[] }[] = [];
   for (const h of filtered) {
@@ -64,11 +80,33 @@ export function HistoryView() {
             <label for="hist-q">{TEXT.history.search}</label>
             <input id="hist-q" class="input" type="search" value={q} autoComplete="off" onInput={(e) => setQ((e.target as HTMLInputElement).value)} />
           </div>
+          {hasProfile ? (
+            <div role="group" aria-label={TEXT.history.filterLabel} class="row-nowrap" style={{ flexWrap: "wrap", gap: "0.5rem" }}>
+              {FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  class="btn btn-secondary"
+                  style={{ minHeight: "2.75rem", minWidth: "2.75rem" }}
+                  aria-pressed={activeFilter === f.id}
+                  onClick={() => setFilter(f.id)}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
           {filtered.length === 0 ? (
             <StateMessage
               icon={<IconHistory />}
-              heading={TEXT.history.noMatchH(q)}
-              actions={<button type="button" class="btn btn-secondary btn-block" onClick={() => setQ("")}>{TEXT.history.clearSearch}</button>}
+              heading={q.trim() ? TEXT.history.noMatchH(q) : TEXT.history.noMatchFilterH}
+              actions={
+                activeFilter !== "all" ? (
+                  <button type="button" class="btn btn-secondary btn-block" onClick={() => { setFilter("all"); setQ(""); }}>{TEXT.history.showAll}</button>
+                ) : (
+                  <button type="button" class="btn btn-secondary btn-block" onClick={() => setQ("")}>{TEXT.history.clearSearch}</button>
+                )
+              }
             />
           ) : (
             groups.map((g) => (

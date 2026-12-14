@@ -12,8 +12,9 @@ import { HAM, NUTELLA, SAFE_RE } from "./helpers";
 import { VerdictBanner } from "../../src/features/allergy/verdict";
 import { ResultView } from "../../src/features/result/ResultView";
 import { CompareView } from "../../src/features/compare/CompareView";
+import { HistoryView } from "../../src/features/history/HistoryView";
 import { allergyVerdict } from "../../src/lib/scoring";
-import { __reloadStore, addCompare, setProfile } from "../../src/lib/store";
+import { __reloadStore, addCompare, addHistory, setProfile } from "../../src/lib/store";
 
 let root: HTMLElement;
 beforeEach(() => {
@@ -119,5 +120,61 @@ describe("CompareView", () => {
     render(<CompareView />, root);
     await settle();
     expect(root.textContent).toMatch(/Compare up to 4 products/);
+  });
+});
+
+describe("HistoryView verdict filter", () => {
+  const click = (el: Element) => act(() => { (el as HTMLElement).click(); });
+  const btn = (label: string) => [...root.querySelectorAll("button")].find((b) => b.textContent === label)!;
+  const rows = () => root.querySelectorAll("li").length;
+  const seed = () => {
+    setProfile({ allergens: ["nuts"] });
+    addHistory(HAM);
+    addHistory(NUTELLA);
+  };
+
+  it("All (default) shows both the allergen and the none-listed entry", () => {
+    seed();
+    render(<HistoryView />, root);
+    const group = root.querySelector('[role="group"][aria-label="Filter by verdict"]')!;
+    expect(group.querySelectorAll("button").length).toBe(3);
+    expect(btn("All").getAttribute("aria-pressed")).toBe("true");
+    expect(rows()).toBe(2);
+    expect(root.textContent).toMatch(/Allumettes de Jambon/);
+    expect(root.textContent).toMatch(/Nutella/);
+  });
+
+  it("Contains or may contain shows only the allergen entry", async () => {
+    seed();
+    render(<HistoryView />, root);
+    await click(btn("Contains or may contain"));
+    expect(btn("Contains or may contain").getAttribute("aria-pressed")).toBe("true");
+    expect(btn("All").getAttribute("aria-pressed")).toBe("false");
+    expect(rows()).toBe(1);
+    expect(root.textContent).toMatch(/Nutella/);
+    expect(root.textContent).not.toMatch(/Allumettes de Jambon/);
+    expect(root.textContent).not.toMatch(SAFE_RE);
+  });
+
+  it("filter plus search with no match shows the no-match state; Show all restores rows", async () => {
+    seed();
+    render(<HistoryView />, root);
+    await click(btn("None listed"));
+    expect(rows()).toBe(1);
+    const input = root.querySelector("#hist-q") as HTMLInputElement;
+    await act(() => { input.value = "nutella"; input.dispatchEvent(new Event("input", { bubbles: true })); });
+    expect(rows()).toBe(0);
+    expect(root.textContent).toMatch(/No products match/);
+    await click(btn("Show all"));
+    expect(btn("All").getAttribute("aria-pressed")).toBe("true");
+    expect(rows()).toBe(2);
+  });
+
+  it("is not rendered when the profile has no allergens", () => {
+    addHistory(HAM);
+    addHistory(NUTELLA);
+    render(<HistoryView />, root);
+    expect(root.querySelector('[role="group"]')).toBeNull();
+    expect(rows()).toBe(2);
   });
 });
