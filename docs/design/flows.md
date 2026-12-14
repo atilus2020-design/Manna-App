@@ -244,7 +244,7 @@ Each screen lists: purpose, content order (top to bottom), components, states, a
 
 **Purpose:** re-open recent products fast, including offline; add to Compare.
 
-**Content order:** `h1` "History" → search field ("Search history", filters by name/brand/barcode, client-side) → verdict filter (button group "Filter by verdict": "All" default, "Contains or may contain", "None listed"; toggle buttons with `aria-pressed`; combined with search; hidden when the profile has no allergens; "unknown" and "no profile" rows show only under "All"; not persisted) → list of `ProductCard`s grouped by day ("Today", "Yesterday", date) with compact verdict (icon + short label) and "Saved for offline" indicator → "Clear history" (bottom, destructive, confirm dialog).
+**Content order:** `h1` "History" → search field ("Search history", filters by name/brand/barcode, client-side) → verdict filter (button group "Filter by verdict": "All" default, "Contains or may contain", "None listed"; toggle buttons with `aria-pressed`; combined with search; hidden when the profile has no allergens; "unknown" and "no profile" rows show only under "All"; not persisted) → list of `ProductCard`s grouped by day ("Today", "Yesterday", date) with compact verdict (icon + short label) and "Saved for offline" indicator → "Clear history" (bottom, destructive, confirm dialog). No Open Food Facts attribution footer here (owner decision, Dec 2026): History only re-lists saved scans; the ODbL credit stays on Result, Compare and Settings.
 
 Each row: tap → Result. Secondary control per row: "Add to compare" toggle button (`aria-pressed`, labelled with product name). Swipe-to-delete is optional and must have a button equivalent ("Remove" in a row's overflow).
 

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import { IconCheck, IconHistory, IconPlus, IconChevronRight } from "../../components/icons";
 import { ConfirmDialog } from "../../components/Modal";
 import { ProductImage } from "../../components/Shell";
-import { Attribution, StateMessage, VerdictCompact, ViewHeading } from "../../components/parts";
+import { StateMessage, VerdictCompact, ViewHeading } from "../../components/parts";
 import { getCachedProduct } from "../../lib/cache";
 import { TEXT, productName } from "../../lib/copy";
 import { allergyVerdict } from "../../lib/scoring";
@@ -152,7 +152,6 @@ export function HistoryView() {
           <button type="button" class="btn btn-danger btn-block" onClick={() => setConfirm(true)}>{TEXT.history.clear}</button>
         </>
       )}
-      <Attribution />
       <ConfirmDialog open={confirm} title={TEXT.history.clearTitle} body={TEXT.history.clearBody} confirmLabel={TEXT.history.clear} onCancel={() => setConfirm(false)} onConfirm={() => { clearHistory(); setConfirm(false); }} />
     </div>
   );
